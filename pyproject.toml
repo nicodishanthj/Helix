@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "helix"
+version = "0.1.0"
+description = "Streamlined evergreen maintenance agents"
+authors = [{name = "Helix Team"}]
+readme = "README.md"
+requires-python = ">=3.10"
+packages = [{include = "helix", from = "src"}]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+helix-demo = "helix.main:run_demo"
