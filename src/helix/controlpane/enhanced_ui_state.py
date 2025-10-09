@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Callable, Dict, Iterable, List, Optional
 
 from helix.agents.continuous_test_agent import ContinuousTestAgent
@@ -77,7 +77,7 @@ class EnhancedControlPaneUIState(ControlPaneUIState):
             reason=reason,
             change_type=change_type,
             severity=severity,
-            proposed_at=datetime.utcnow(),
+            proposed_at=datetime.now(timezone.utc),
             proposed_by=proposed_by,
             approval_status='pending',
             tags=tags or [],
@@ -170,7 +170,7 @@ class EnhancedControlPaneUIState(ControlPaneUIState):
             change_id,
             approval_status='approved',
             approved_by=approved_by,
-            approved_at=datetime.utcnow(),
+            approved_at=datetime.now(timezone.utc),
         )
 
         # Update UI suggestion if exists
@@ -233,7 +233,7 @@ class EnhancedControlPaneUIState(ControlPaneUIState):
         self.history_db.update_entry(
             change_id,
             deployed=True,
-            deployed_at=datetime.utcnow(),
+            deployed_at=datetime.now(timezone.utc),
         )
 
         self.append_log(
@@ -262,7 +262,7 @@ class EnhancedControlPaneUIState(ControlPaneUIState):
             change_id,
             approval_status='rolled_back',
             rollback_reason=reason,
-            rolled_back_at=datetime.utcnow(),
+            rolled_back_at=datetime.now(timezone.utc),
         )
 
         self.append_log(

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -66,7 +66,7 @@ class ContinuousTestAgent:
         # Store result in history
         snapshot = TestResultSnapshot(
             test_id=f"{change_id}-{len(entry.test_results)}",
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             exit_code=test_result.exit_code,
             stdout=test_result.stdout,
             stderr=test_result.stderr,
@@ -133,7 +133,7 @@ class ContinuousTestAgent:
 
             snapshot = TestResultSnapshot(
                 test_id=f"{change_id}-manual-{len(entry.test_results)}",
-                timestamp=datetime.utcnow(),
+                timestamp=datetime.now(timezone.utc),
                 exit_code=result.exit_code,
                 stdout=result.stdout,
                 stderr=result.stderr,
@@ -212,7 +212,7 @@ class ContinuousTestAgent:
             'task_id': task_id,
             'status': status,
             'messages': messages,
-            'timestamp': datetime.utcnow().isoformat(),
+            'timestamp': datetime.now(timezone.utc).isoformat(),
         }
 
 

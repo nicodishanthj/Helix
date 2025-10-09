@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
 from helix.config.llm_config import (
@@ -27,7 +27,7 @@ class LLMTestResult:
 
     def __post_init__(self):
         if self.timestamp is None:
-            self.timestamp = datetime.utcnow()
+            self.timestamp = datetime.now(timezone.utc)
 
 
 class LLMEnabledUIState(EnhancedControlPaneUIState):
@@ -201,7 +201,7 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
             context=f"model={config.model}",
         )
 
-        start_time = datetime.utcnow()
+        start_time = datetime.now(timezone.utc)
 
         try:
             # Import the appropriate client
@@ -214,7 +214,7 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
                 "Return only the word 'OK' if you can read this message."
             )
 
-            end_time = datetime.utcnow()
+            end_time = datetime.now(timezone.utc)
             response_time = (end_time - start_time).total_seconds()
 
             result = LLMTestResult(
@@ -234,7 +234,7 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
             )
 
         except Exception as exc:
-            end_time = datetime.utcnow()
+            end_time = datetime.now(timezone.utc)
             response_time = (end_time - start_time).total_seconds()
 
             result = LLMTestResult(
@@ -250,7 +250,7 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
             )
 
         # Store result
-        test_id = f"{config_name or 'active'}_{datetime.utcnow().isoformat()}"
+        test_id = f"{config_name or 'active'}_{datetime.now(timezone.utc).isoformat()}"
         self._llm_test_results[test_id] = result
 
         return result

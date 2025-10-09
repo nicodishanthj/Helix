@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, Iterable, List, Optional
 
 
@@ -87,7 +87,10 @@ class PolicyEngine:
         return decision
 
     def _within_upgrade_window(self, release_date: datetime) -> bool:
-        delta = datetime.utcnow() - release_date
+        if release_date.tzinfo is None:
+            release_date = release_date.replace(tzinfo=timezone.utc)
+
+        delta = datetime.now(timezone.utc) - release_date
         return delta.days <= self.upgrade_policy.auto_upgrade_window_days
 
     def _requires_manual_review(self, candidate_version: str, risk_score: float) -> bool:
