@@ -14,7 +14,12 @@ class TestResult:
 
 
 class ExecutionAgent:
-    """Simulates applying changes and validating results."""
+    """Simulates applying changes and validating results.
+
+    The agent only activates when the orchestrator dispatches a task whose
+    payload declares ``type="execute"``.  It reports test outcomes but never
+    reacts directly to UI approval events or dashboard interactions.
+    """
 
     name = "execution"
 

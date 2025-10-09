@@ -37,7 +37,13 @@ class TaskResult:
 
 
 class Orchestrator:
-    """Simple sequential orchestrator for agent tasks."""
+    """Simple sequential orchestrator for agent tasks.
+
+    The orchestrator is responsible for turning approved plans into real
+    execution by dispatching :class:`UpgradeTask` instances.  Agents only run
+    when ``schedule`` hands them a task whose payload they accept, so approval
+    events on their own do not trigger any execution.
+    """
 
     def __init__(self, agents: Iterable[Agent]) -> None:
         self.agents: List[Agent] = list(agents)

@@ -74,7 +74,14 @@ class WasmLogEntry:
 
 
 class ControlPaneUIState:
-    """Aggregates upload progress, task lifecycle, and WASM logs for the UI."""
+    """Aggregates upload progress, task lifecycle, and WASM logs for the UI.
+
+    The helpers here only surface state for presentation: they track project
+    uploads, orchestrated task progress, and WebAssembly sandbox log entries so
+    that the frontend can render them.  They deliberately avoid mutating
+    upgrade suggestions or triggering sandbox execution—approval actions in
+    the UI therefore do not cause new WASM code to run.
+    """
 
     def __init__(self, *, max_log_entries: int = 200) -> None:
         self._uploads: Dict[str, UploadSession] = {}
@@ -198,6 +205,8 @@ class ControlPaneUIState:
         context: Optional[str] = None,
         timestamp: Optional[datetime] = None,
     ) -> WasmLogEntry:
+        """Add a new sandbox log entry without initiating execution."""
+
         entry = WasmLogEntry(
             timestamp=timestamp or datetime.now(timezone.utc),
             level=level,
