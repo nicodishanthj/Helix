@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from helix.control_plane.policy_engine import RiskManagementPolicy, UpgradePolicy
+from helix.controlpane.policy_engine import RiskManagementPolicy, UpgradePolicy
 
 DEFAULT_UPGRADE_POLICY = UpgradePolicy(
     target_versions=["3.11", "3.12"],

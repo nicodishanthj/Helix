@@ -37,6 +37,6 @@ class DiscoveryAgent:
         return self._result(task.identifier, "ok", messages)
 
     def _result(self, task_id: str, status: str, messages: List[str]):
-        from helix.control_plane.orchestrator import TaskResult
+        from helix.controlpane.orchestrator import TaskResult
 
         return TaskResult(task_id, status, messages)
