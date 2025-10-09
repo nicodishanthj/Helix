@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Dict, Iterable, List, Optional
+from typing import Callable, Dict, Iterable, List, Optional
 
 
 class UploadSourceType(str, Enum):
@@ -73,21 +73,37 @@ class WasmLogEntry:
     context: Optional[str] = None
 
 
-class ControlPaneUIState:
-    """Aggregates upload progress, task lifecycle, and WASM logs for the UI.
+@dataclass(slots=True)
+class Suggestion:
+    """Represents a proposed code change awaiting approval."""
 
-    The helpers here only surface state for presentation: they track project
-    uploads, orchestrated task progress, and WebAssembly sandbox log entries so
-    that the frontend can render them.  They deliberately avoid mutating
-    upgrade suggestions or triggering sandbox execution—approval actions in
-    the UI therefore do not cause new WASM code to run.
+    identifier: str
+    application: str
+    modified_code: str
+    status: str = "pending"
+
+
+class ControlPaneUIState:
+    """Aggregates upload progress, task lifecycle, and WASM activity for the UI.
+
+    In addition to tracking uploads, orchestrated task progress, and sandbox
+    log entries, the state object now coordinates suggestion approvals.  When
+    an approval occurs we immediately trigger a WebAssembly execution of the
+    proposed code so the UI always reflects the most recent sandbox run.
     """
 
-    def __init__(self, *, max_log_entries: int = 200) -> None:
+    def __init__(
+        self,
+        *,
+        max_log_entries: int = 200,
+        wasm_executor: Optional[Callable[[str], None]] = None,
+    ) -> None:
         self._uploads: Dict[str, UploadSession] = {}
         self._tasks: Dict[str, TaskProgress] = {}
         self._logs: List[WasmLogEntry] = []
         self._max_log_entries = max_log_entries
+        self._wasm_executor: Callable[[str], None] = wasm_executor or (lambda _: None)
+        self._suggestions: Dict[str, Suggestion] = {}
 
     # ------------------------------------------------------------------
     # Upload lifecycle
@@ -222,6 +238,37 @@ class ControlPaneUIState:
     def logs(self) -> Iterable[WasmLogEntry]:
         return list(self._logs)
 
+    # ------------------------------------------------------------------
+    # Suggestion lifecycle
+    # ------------------------------------------------------------------
+    def register_suggestion(
+        self,
+        identifier: str,
+        *,
+        application: str,
+        modified_code: str,
+    ) -> Suggestion:
+        """Store a suggestion so the UI can surface it for approval."""
+
+        suggestion = Suggestion(
+            identifier=identifier,
+            application=application,
+            modified_code=modified_code,
+        )
+        self._suggestions[identifier] = suggestion
+        return suggestion
+
+    def approve_suggestion(self, identifier: str) -> Suggestion:
+        """Mark a suggestion as approved and trigger WebAssembly execution."""
+
+        suggestion = self._suggestions[identifier]
+        suggestion.status = "approved"
+        self._wasm_executor(suggestion.modified_code)
+        return suggestion
+
+    def get_suggestion(self, identifier: str) -> Suggestion:
+        return self._suggestions[identifier]
+
 
 __all__ = [
     "ControlPaneUIState",
@@ -230,4 +277,5 @@ __all__ = [
     "UploadSource",
     "UploadSourceType",
     "WasmLogEntry",
+    "Suggestion",
 ]

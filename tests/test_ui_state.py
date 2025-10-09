@@ -1,5 +1,6 @@
 from helix.controlpane.ui_state import (
     ControlPaneUIState,
+    Suggestion,
     TaskProgress,
     UploadSession,
     UploadSource,
@@ -56,3 +57,27 @@ def test_wasm_log_retains_recent_entries() -> None:
 
     messages = [entry.message for entry in state.logs()]
     assert messages == ["message 2", "message 3", "message 4"]
+
+
+def test_approving_suggestion_triggers_wasm_execution() -> None:
+    executed: list[str] = []
+
+    def fake_executor(code: str) -> None:
+        executed.append(code)
+
+    state = ControlPaneUIState(wasm_executor=fake_executor)
+    suggestion = state.register_suggestion(
+        "suggestion-1",
+        application="payments",
+        modified_code="print('hello world')",
+    )
+
+    assert isinstance(suggestion, Suggestion)
+    assert suggestion.status == "pending"
+
+    approved = state.approve_suggestion("suggestion-1")
+    assert approved.status == "approved"
+    assert executed == ["print('hello world')"]
+
+    persisted = state.get_suggestion("suggestion-1")
+    assert persisted.status == "approved"
