@@ -1,1231 +1,996 @@
-< !DOCTYPE
-html >
-< html
-lang = "en" >
-< head >
-< meta
-charset = "UTF-8" >
-< meta
-name = "viewport"
-content = "width=device-width, initial-scale=1.0" >
-< title > Helix - Evergreen
-Maintenance < / title >
-< style >
-*{
-    margin: 0;
-padding: 0;
-box - sizing: border - box;
-}
-
-body
-{
-    font - family: -apple - system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans - serif;
-background:  # f5f7fa;
-color:  # 2c3e50;
-}
-
-.header
-{
-    background: linear - gradient(135deg,  # 667eea 0%, #764ba2 100%);
-color: white;
-padding: 2
-rem;
-box - shadow: 0
-2
-px
-10
-px
-rgba(0, 0, 0, 0.1);
-}
-
-.header
-h1
-{
-    font - size: 2rem;
-margin - bottom: 0.5
-rem;
-}
-
-.status - indicator
-{
-    display: inline - block;
-width: 10
-px;
-height: 10
-px;
-border - radius: 50 %;
-margin - right: 8
-px;
-}
-
-.status - online
-{background:  # 10b981; }
-.status - offline
-{background:  # ef4444; }
-
-.container
-{
-    max - width: 1400px;
-margin: 0
-auto;
-padding: 2
-rem;
-}
-
-.tabs
-{
-    display: flex;
-gap: 1
-rem;
-margin - bottom: 2
-rem;
-border - bottom: 2
-px
-solid  # e5e7eb;
-}
-
-.tab
-{
-    padding: 1rem 1.5rem;
-background: none;
-border: none;
-cursor: pointer;
-font - size: 1
-rem;
-color:  # 6b7280;
-transition: all
-0.2
-s;
-border - bottom: 3
-px
-solid
-transparent;
-}
-
-.tab: hover
-{
-    color:  # 667eea;
-}
-
-.tab.active
-{
-    color:  # 667eea;
-        border - bottom - color:  # 667eea;
-}
-
-.tab - content
-{
-    display: none;
-}
-
-.tab - content.active
-{
-    display: block;
-}
-
-.card
-{
-    background: white;
-padding: 2
-rem;
-border - radius: 8
-px;
-box - shadow: 0
-1
-px
-3
-px
-rgba(0, 0, 0, 0.1);
-margin - bottom: 1.5
-rem;
-}
-
-.stats - grid
-{
-    display: grid;
-grid - template - columns: repeat(auto - fit, minmax(250
-px, 1
-fr));
-gap: 1.5
-rem;
-margin - bottom: 2
-rem;
-}
-
-.stat - card
-{
-    background: white;
-padding: 1.5
-rem;
-border - radius: 8
-px;
-box - shadow: 0
-1
-px
-3
-px
-rgba(0, 0, 0, 0.1);
-}
-
-.stat - label
-{
-    font - size: 0.875rem;
-color:  # 6b7280;
-margin - bottom: 0.5
-rem;
-}
-
-.stat - value
-{
-    font - size: 2rem;
-font - weight: bold;
-color:  # 1f2937;
-}
-
-.change - list
-{
-    display: flex;
-flex - direction: column;
-gap: 1
-rem;
-}
-
-.change - card
-{
-    background: white;
-padding: 1.5
-rem;
-border - radius: 8
-px;
-box - shadow: 0
-1
-px
-3
-px
-rgba(0, 0, 0, 0.1);
-border - left: 4
-px
-solid  # 667eea;
-}
-
-.change - header
-{
-    display: flex;
-justify - content: space - between;
-align - items: start;
-margin - bottom: 1
-rem;
-}
-
-.change - title
-{
-    font - size: 1.125rem;
-font - weight: 600;
-margin - bottom: 0.25
-rem;
-}
-
-.change - meta
-{
-    font - size: 0.875rem;
-color:  # 6b7280;
-}
-
-.badge
-{
-    display: inline - block;
-padding: 0.25
-rem
-0.75
-rem;
-border - radius: 9999
-px;
-font - size: 0.75
-rem;
-font - weight: 600;
-}
-
-.badge - pending
-{background:  # fef3c7; color: #92400e; }
-.badge - approved
-{background:  # d1fae5; color: #065f46; }
-.badge - rejected
-{background:  # fee2e2; color: #991b1b; }
-
-.button
-{
-    padding: 0.5rem 1rem;
-border: none;
-border - radius: 6
-px;
-cursor: pointer;
-font - size: 0.875
-rem;
-transition: all
-0.2
-s;
-}
-
-.button - primary
-{
-    background:  # 667eea;
-        color: white;
-}
-
-.button - primary: hover
-{
-    background:  # 5568d3;
-}
-
-.button - secondary
-{
-    background:  # e5e7eb;
-        color:  # 374151;
-}
-
-.button - secondary: hover
-{
-    background:  # d1d5db;
-}
-
-.button - danger
-{
-    background:  # ef4444;
-        color: white;
-}
-
-.button - danger: hover
-{
-    background:  # dc2626;
-}
-
-.form - group
-{
-    margin - bottom: 1.5rem;
-}
-
-.form - label
-{
-    display: block;
-margin - bottom: 0.5
-rem;
-font - weight: 500;
-}
-
-.form - input,.form - textarea
-{
-    width: 100 %;
-padding: 0.75
-rem;
-border: 1
-px
-solid  # d1d5db;
-border - radius: 6
-px;
-font - family: inherit;
-}
-
-.form - textarea
-{
-    min - height: 150px;
-font - family: 'Monaco', 'Courier New', monospace;
-}
-
-.code - diff
-{
-    display: grid;
-grid - template - columns: 1
-fr
-1
-fr;
-gap: 1
-rem;
-margin - top: 1
-rem;
-}
-
-.code - panel
-{
-    background:  # 1f2937;
-        color:  # f3f4f6;
-padding: 1
-rem;
-border - radius: 6
-px;
-overflow - x: auto;
-}
-
-.code - panel
-pre
-{
-    margin: 0;
-font - family: 'Monaco', 'Courier New', monospace;
-font - size: 0.875
-rem;
-}
-
-.log - entry
-{
-    padding: 0.75rem;
-border - left: 3
-px
-solid  # 667eea;
-background:  # f9fafb;
-margin - bottom: 0.5
-rem;
-border - radius: 4
-px;
-}
-
-.log - timestamp
-{
-    font - size: 0.75rem;
-color:  # 6b7280;
-}
-
-.loading
-{
-    text - align: center;
-padding: 2
-rem;
-color:  # 6b7280;
-}
-< / style >
-    < / head >
-        < body >
-        < div
-
-
-class ="header" >
-
-< h1 >🧬 Helix - Evergreen
-Maintenance < / h1 >
-< p >
-< span
-
-
-class ="status-indicator status-online" > < / span >
-
-< span
-id = "system-status" > System
-Online < / span >
-< / p >
-< / div >
-
-< div
-
-
-class ="container" >
-
-< div
-
-
-class ="tabs" >
-
-< button
-
-
-class ="tab active" onclick="switchTab('overview')" > Overview < / button >
-
-< button
-
-
-class ="tab" onclick="switchTab('approvals')" > Approvals < / button >
-
-< button
-
-
-class ="tab" onclick="switchTab('propose')" > Propose Change < / button >
-
-< button
-
-
-class ="tab" onclick="switchTab('llm')" > LLM Config < / button >
-
-< button
-
-
-class ="tab" onclick="switchTab('logs')" > Logs < / button >
-
-< / div >
-
-< !-- Overview
-Tab -->
-< div
-id = "overview"
-
-
-class ="tab-content active" >
-
-< div
-
-
-class ="stats-grid" id="stats-grid" >
-
-< div
-
-
-class ="stat-card" >
-
-< div
-
-
-class ="stat-label" > Total Changes < / div >
-
-< div
-
-
-class ="stat-value" id="stat-total" > 0 < / div >
-
-< / div >
-< div
-
-
-class ="stat-card" >
-
-< div
-
-
-class ="stat-label" > Pending Approvals < / div >
-
-< div
-
-
-class ="stat-value" id="stat-pending" > 0 < / div >
-
-< / div >
-< div
-
-
-class ="stat-card" >
-
-< div
-
-
-class ="stat-label" > Approved < / div >
-
-< div
-
-
-class ="stat-value" id="stat-approved" > 0 < / div >
-
-< / div >
-< div
-
-
-class ="stat-card" >
-
-< div
-
-
-class ="stat-label" > Test Pass Rate < / div >
-
-< div
-
-
-class ="stat-value" id="stat-pass-rate" > 0 % < / div >
-
-< / div >
-< / div >
-
-< div
-
-
-class ="card" >
-
-< h2 > All
-Changes < / h2 >
-< div
-id = "all-changes"
-
-
-class ="change-list loading" >
-
-
-Loading...
-< / div >
-< / div >
-< / div >
-
-< !-- Approvals
-Tab -->
-< div
-id = "approvals"
-
-
-class ="tab-content" >
-
-< div
-
-
-class ="card" >
-
-< h2 > Pending
-Approvals < / h2 >
-< div
-id = "pending-changes"
-
-
-class ="change-list loading" >
-
-
-Loading...
-< / div >
-< / div >
-< / div >
-
-< !-- Propose
-Change
-Tab -->
-< div
-id = "propose"
-
-
-class ="tab-content" >
-
-< div
-
-
-class ="card" >
-
-< h2 > Propose
-Code
-Change < / h2 >
-< form
-id = "propose-form" >
-< div
-
-
-class ="form-group" >
-
-< label
-
-
-class ="form-label" > Change ID < / label >
-
-< input
-type = "text"
-
-
-class ="form-input" id="change-id" required placeholder="change-001" >
-
-< / div >
-
-< div
-
-
-class ="form-group" >
-
-< label
-
-
-class ="form-label" > Application < / label >
-
-< input
-type = "text"
-
-
-class ="form-input" id="application" required placeholder="payments" >
-
-< / div >
-
-< div
-
-
-class ="form-group" >
-
-< label
-
-
-class ="form-label" > Component < / label >
-
-< input
-type = "text"
-
-
-class ="form-input" id="component" required placeholder="payment_processor.py" >
-
-< / div >
-
-< div
-
-
-class ="form-group" >
-
-< label
-
-
-class ="form-label" > Reason < / label >
-
-< input
-type = "text"
-
-
-class ="form-input" id="reason" required placeholder="Add support for new payment method" >
-
-< / div >
-
-< div
-
-
-class ="form-group" >
-
-< label
-
-
-class ="form-label" > Original Code < / label >
-
-< textarea
-
-
-class ="form-textarea" id="original-code" required > < / textarea >
-
-< / div >
-
-< div
-
-
-class ="form-group" >
-
-< label
-
-
-class ="form-label" > Modified Code < / label >
-
-< textarea
-
-
-class ="form-textarea" id="modified-code" required > < / textarea >
-
-< / div >
-
-< button
-type = "submit"
-
-
-class ="button button-primary" > Propose Change < / button >
-
-< / form >
-< / div >
-< / div >
-
-< !-- LLM
-Config
-Tab -->
-< div
-id = "llm"
-
-
-class ="tab-content" >
-
-< div
-
-
-class ="card" >
-
-< h2 > Configure
-LLM < / h2 >
-< form
-id = "llm-form" >
-< div
-
-
-class ="form-group" >
-
-< label
-
-
-class ="form-label" > Provider < / label >
-
-< select
-
-
-class ="form-input" id="llm-provider" >
-
-< option
-value = "anthropic" > Anthropic
-Claude < / option >
-< option
-value = "openai" > OpenAI
-GPT < / option >
-< option
-value = "ollama" > Ollama(Local) < / option >
-< / select >
-< / div >
-
-< div
-
-
-class ="form-group" >
-
-< label
-
-
-class ="form-label" > API Key < / label >
-
-< input
-type = "password"
-
-
-class ="form-input" id="llm-api-key" placeholder="sk-..." >
-
-< / div >
-
-< div
-
-
-class ="form-group" >
-
-< label
-
-
-class ="form-label" > Model < / label >
-
-< input
-type = "text"
-
-
-class ="form-input" id="llm-model" placeholder="claude-sonnet-4-5-20250929" >
-
-< / div >
-
-< button
-type = "submit"
-
-
-class ="button button-primary" > Save Configuration < / button >
-
-< button
-type = "button"
-
-
-class ="button button-secondary" onclick="testLLM()" > Test Connection < / button >
-
-< / form >
-< div
-id = "llm-test-result" > < / div >
-< / div >
-< / div >
-
-< !-- Logs
-Tab -->
-< div
-id = "logs"
-
-
-class ="tab-content" >
-
-< div
-
-
-class ="card" >
-
-< h2 > System
-Logs < / h2 >
-< div
-id = "logs-list" > < / div >
-< / div >
-< / div >
-< / div >
-
-< script >
-// Tab
-switching
-function
-switchTab(tabName)
-{
-    document.querySelectorAll('.tab').forEach(t= > t.classList.remove('active'));
-document.querySelectorAll('.tab-content').forEach(c= > c.classList.remove('active'));
-
-event.target.classList.add('active');
-document.getElementById(tabName).classList.add('active');
-
-// Load
-data
-for the tab
-if (tabName === 'overview') loadOverview();
-if (tabName == = 'approvals') loadPendingApprovals();
-if (tabName == = 'logs') loadLogs();
-}
-
-// Load
-overview
-data
-async function
-loadOverview()
-{
-try {
-const[stats, changes] = await Promise.all([
-fetch('/api/statistics').then(r = > r.json()),
-fetch('/api/changes').then(r = > r.json())
-]);
-
-// Update stats
-document.getElementById('stat-total').textContent = stats.changes.total_changes;
-document.getElementById('stat-pending').textContent = stats.changes.pending;
-document.getElementById('stat-approved').textContent = stats.changes.approved;
-document.getElementById('stat-pass-rate').textContent =
-stats.changes.overall_test_pass_rate.toFixed(1) + '%';
-
-// Display changes
-const changesList = document.getElementById('all-changes');
-changesList.className = 'change-list';
-
-if (changes.length == = 0) {
-changesList.innerHTML = '<p>No changes yet. Propose your first change!</p>';
-} else {
-changesList.innerHTML = changes.map(c = > `
-< div
-
-
-class ="change-card" >
-
-< div
-
-
-class ="change-header" >
-
-< div >
-< div
-
-
-class ="change-title" > ${c.change_id} < / div >
-
-< div
-
-
-class ="change-meta" > ${c.application} / ${c.component} < / div >
-
-< / div >
-< span
-
-
-class ="badge badge-${c.approval_status}" > ${c.approval_status} < / span >
-
-< / div >
-< p >${c.reason} < / p >
-< p
-style = "margin-top: 0.5rem; font-size: 0.875rem; color: #6b7280;" >
-Tests: ${c.tests_passed} /${c.total_tests_run}
-passed
-(${c.test_pass_rate.toFixed(1)} % )
-< / p >
-< / div >
-`).join('');
-}
-} catch(error)
-{
-    console.error('Error loading overview:', error);
-}
-}
-
-// Load
-pending
-approvals
-async function
-loadPendingApprovals()
-{
-try {
-const changes = await fetch('/api/changes/pending').then(r = > r.json());
-
-const changesList = document.getElementById('pending-changes');
-changesList.className = 'change-list';
-
-if (changes.length == = 0) {
-changesList.innerHTML = '<p>No pending approvals.</p>';
-} else {
-changesList.innerHTML = changes.map(c = > `
-< div
-
-
-class ="change-card" >
-
-< div
-
-
-class ="change-header" >
-
-< div >
-< div
-
-
-class ="change-title" > ${c.change_id} < / div >
-
-< div
-
-
-class ="change-meta" > ${c.application} / ${c.component} < / div >
-
-< / div >
-< / div >
-< p >${c.reason} < / p >
-< p
-style = "margin-top: 0.5rem; font-size: 0.875rem; color: #6b7280;" >
-Tests: ${c.tests_passed} /${c.total_tests_run}
-passed
-< / p >
-< div
-style = "margin-top: 1rem; display: flex; gap: 0.5rem;" >
-< button
-
-
-class ="button button-primary" onclick="approveChange('${c.change_id}')" >
-
-✓ Approve
-< / button >
-< button
-
-
-class ="button button-secondary" onclick="viewDetails('${c.change_id}')" >
-
-👁 View
-Details
-< / button >
-< button
-
-
-class ="button button-danger" onclick="rejectChange('${c.change_id}')" >
-
-✗ Reject
-< / button >
-< / div >
-< / div >
-`).join('');
-}
-} catch(error)
-{
-    console.error('Error loading approvals:', error);
-}
-}
-
-// Approve
-change
-async function
-approveChange(changeId)
-{
-if (!confirm('Are you sure you want to approve this change?')) return;
-
-try {
-await fetch(` / api / changes / ${changeId} / approve`, {
-method: 'POST',
-headers: {'Content-Type': 'application/json'},
-body: JSON.stringify({approved_by: 'web_user'})
-});
-
-alert('Change approved!');
-loadPendingApprovals();
-} catch(error)
-{
-    alert('Error approving change: ' + error.message);
-}
-}
-
-// Reject
-change
-async function
-rejectChange(changeId)
-{
-const
-reason = prompt('Reason for rejection:');
-if (!reason) return;
-
-try {
-await fetch(` / api / changes / ${changeId} / reject`, {
-method: 'POST',
-headers: {'Content-Type': 'application/json'},
-body: JSON.stringify({reason})
-});
-
-alert('Change rejected!');
-loadPendingApprovals();
-} catch(error)
-{
-    alert('Error rejecting change: ' + error.message);
-}
-}
-
-// View
-details
-async function
-viewDetails(changeId)
-{
-try {
-const change = await fetch(` / api / changes / ${changeId}`).then(r = > r.json());
-
-alert(`Change Details:\
-    n\n
-` +
-`ID: ${change.change_id}\n
-` +
-`Application: ${change.application}\n
-` +
-`Component: ${change.component}\n
-` +
-`Reason: ${change.reason}\n
-` +
-`Status: ${change.approval_status}\n
-` +
-`Tests: ${change.tests_passed} /${change.total_tests_run}\n
-`
-);
-} catch(error)
-{
-    alert('Error loading details: ' + error.message);
-}
-}
-
-// Propose
-change
-form
-document.getElementById('propose-form').addEventListener('submit', async (e) = > {
-    e.preventDefault();
-
-const
-data = {
-    change_id: document.getElementById('change-id').value,
-    application: document.getElementById('application').value,
-    component: document.getElementById('component').value,
-    reason: document.getElementById('reason').value,
-    original_code: document.getElementById('original-code').value,
-    modified_code: document.getElementById('modified-code').value,
-    proposed_by: 'web_user',
-};
-
-try {
-const response = await fetch('/api/changes/propose', {
-method: 'POST',
-headers: {'Content-Type': 'application/json'},
-body: JSON.stringify(data)
-});
-
-if (response.ok) {
-alert('Change proposed successfully!');
-e.target.reset();
-switchTab('approvals');
-} else {
-const error = await response.json();
-alert('Error: ' + error.error);
-}
-} catch (error) {
-alert('Error proposing change: ' + error.message);
-}
-});
-
-// LLM
-configuration
-form
-document.getElementById('llm-form').addEventListener('submit', async (e) = > {
-e.preventDefault();
-
-const
-data = {
-    provider: document.getElementById('llm-provider').value,
-    api_key: document.getElementById('llm-api-key').value,
-    model: document.getElementById('llm-model').value,
-    config_name: 'web_config',
-};
-
-try {
-const response = await fetch('/api/llm/configure', {
-method: 'POST',
-headers: {'Content-Type': 'application/json'},
-body: JSON.stringify(data)
-});
-
-if (response.ok) {
-alert('LLM configured successfully!');
-} else {
-const error = await response.json();
-alert('Error: ' + error.error);
-}
-} catch (error) {
-alert('Error configuring LLM: ' + error.message);
-}
-});
-
-// Test
-LLM
-connection
-async function
-testLLM()
-{
-try {
-const response = await fetch('/api/llm/test', {
-method: 'POST',
-headers: {'Content-Type': 'application/json'},
-body: JSON.stringify({config_name: 'web_config'})
-});
-
-const
-result = await response.json();
-
-const
-resultDiv = document.getElementById('llm-test-result');
-if (result.success)
-{
-    resultDiv.innerHTML = ` < p
-style = "color: green; margin-top: 1rem;" >✓ Connection
-successful! Response
-time: ${result.response_time.toFixed(2)}
-s < / p > `;
-} else {
-    resultDiv.innerHTML = ` < p
-style = "color: red; margin-top: 1rem;" >✗ Connection
-failed: ${result.error_message} < / p > `;
-}
-} catch(error)
-{
-    alert('Error testing LLM: ' + error.message);
-}
-}
-
-// Load
-logs
-async function
-loadLogs()
-{
-try {
-const logs = await fetch('/api/logs').then(r = > r.json());
-
-const logsList = document.getElementById('logs-list');
-logsList.innerHTML = logs.map(log = > `
-< div
-
-
-class ="log-entry" >
-
-< div
-
-
-class ="log-timestamp" > ${new Date(log.timestamp).toLocaleString()} < / div >
-
-< strong > [${log.level.toUpperCase()}] < / strong > ${log.message}
-${log.context ? ` < div
-style = "color: #6b7280; font-size: 0.875rem;" >${log.context} < / div > `: ''}
-< / div >
-`).join('');
-} catch(error)
-{
-    console.error('Error loading logs:', error);
-}
-}
-
-// Initial
-load
-loadOverview();
-
-// Auto - refresh
-every
-5
-seconds
-setInterval(() = > {
-    const
-activeTab = document.querySelector('.tab.active').textContent.toLowerCase();
-if (activeTab === 'overview')
-loadOverview();
-if (activeTab === 'approvals')
-loadPendingApprovals();
-}, 5000);
-< / script >
-    < / body >
-        < / html >
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Helix • Evergreen Maintenance Control Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #0f172a;
+            --bg-soft: #111b32;
+            --bg-card: #15213c;
+            --bg-card-hover: #1b2b4d;
+            --accent: #6366f1;
+            --accent-soft: rgba(99, 102, 241, 0.14);
+            --accent-strong: #8b5cf6;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #f87171;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5f5;
+            --text-muted: #8ca0d1;
+            --border: rgba(148, 163, 184, 0.18);
+            --sidebar-width: 270px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: radial-gradient(circle at top left, rgba(99, 102, 241, 0.25), transparent 45%),
+                        radial-gradient(circle at 20% 80%, rgba(14, 165, 233, 0.22), transparent 40%),
+                        var(--bg);
+            color: var(--text-primary);
+            display: flex;
+        }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(15, 23, 42, 0.88) 100%);
+            border-right: 1px solid var(--border);
+            padding: 32px 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            letter-spacing: -0.05em;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        nav {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        nav span {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: background 0.25s ease, color 0.25s ease;
+        }
+
+        .nav-link.active,
+        .nav-link:hover {
+            background: var(--accent-soft);
+            color: var(--text-primary);
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--accent);
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 0.7rem;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(10px);
+        }
+
+        header {
+            padding: 28px 42px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(15, 23, 42, 0.78);
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        header h2 {
+            margin: 0;
+            font-size: 1.8rem;
+            letter-spacing: -0.03em;
+        }
+
+        .search {
+            flex: 1;
+            max-width: 420px;
+            position: relative;
+        }
+
+        .search input {
+            width: 100%;
+            padding: 12px 16px 12px 42px;
+            border-radius: 14px;
+            border: 1px solid transparent;
+            background: rgba(15, 23, 42, 0.6);
+            color: var(--text-primary);
+            outline: none;
+            transition: border 0.2s ease, background 0.2s ease;
+        }
+
+        .search input:focus {
+            border-color: rgba(99, 102, 241, 0.6);
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        .search svg {
+            position: absolute;
+            top: 50%;
+            left: 16px;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            stroke: var(--text-muted);
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .profile .status-pill {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--success);
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .profile-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.4), rgba(15, 118, 110, 0.4));
+            display: grid;
+            place-items: center;
+            font-weight: 600;
+        }
+
+        .content {
+            padding: 32px 42px 56px;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .metric-card {
+            position: relative;
+            background: var(--bg-card);
+            border: 1px solid transparent;
+            border-radius: 18px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            transition: transform 0.25s ease, border 0.25s ease, background 0.25s ease;
+        }
+
+        .metric-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 18px;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.7), rgba(56, 189, 248, 0.3));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            background: var(--bg-card-hover);
+        }
+
+        .metric-card:hover::after {
+            opacity: 1;
+        }
+
+        .metric-card span {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+        }
+
+        .metric-trend {
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .metric-trend.positive {
+            color: var(--success);
+        }
+
+        .metric-trend.negative {
+            color: var(--danger);
+        }
+
+        .dual-panel {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 24px;
+        }
+
+        .panel {
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .panel h3 {
+            margin: 0;
+            font-size: 1.1rem;
+            letter-spacing: -0.02em;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .quick-action {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.18), rgba(56, 189, 248, 0.18));
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            border-radius: 16px;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            cursor: pointer;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .quick-action:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 35px rgba(99, 102, 241, 0.22);
+        }
+
+        .quick-action strong {
+            font-size: 1rem;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .section-title span {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .pill {
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .pill.success { background: rgba(34, 197, 94, 0.16); color: var(--success); }
+        .pill.warning { background: rgba(245, 158, 11, 0.16); color: var(--warning); }
+        .pill.danger { background: rgba(248, 113, 113, 0.16); color: var(--danger); }
+        .pill.neutral { background: rgba(148, 163, 184, 0.16); color: var(--text-secondary); }
+
+        .applications-list {
+            display: grid;
+            gap: 14px;
+        }
+
+        .application-card {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr 0.8fr 0.8fr 80px;
+            align-items: center;
+            padding: 18px 20px;
+            border-radius: 16px;
+            border: 1px solid rgba(148, 163, 184, 0.08);
+            background: rgba(15, 23, 42, 0.42);
+            transition: transform 0.2s ease, border 0.2s ease;
+        }
+
+        .application-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(99, 102, 241, 0.25);
+        }
+
+        .application-card strong {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .application-meta {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .application-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .status-dot.analyzing { background: var(--warning); }
+        .status-dot.ready { background: var(--accent); }
+        .status-dot.testing { background: #38bdf8; }
+        .status-dot.deployed { background: var(--success); }
+
+        .recent-activity {
+            display: grid;
+            gap: 12px;
+        }
+
+        .activity-item {
+            display: flex;
+            gap: 12px;
+            padding: 16px 18px;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.42);
+            border: 1px solid rgba(148, 163, 184, 0.08);
+        }
+
+        .activity-item time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            width: 120px;
+        }
+
+        .activity-item .message {
+            font-size: 0.95rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            text-align: left;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            padding-bottom: 12px;
+        }
+
+        tbody tr {
+            background: rgba(15, 23, 42, 0.42);
+            border: 1px solid rgba(148, 163, 184, 0.08);
+            border-radius: 14px;
+        }
+
+        tbody tr:not(:last-child) {
+            margin-bottom: 10px;
+        }
+
+        tbody td {
+            padding: 14px 16px;
+            font-size: 0.92rem;
+            color: var(--text-secondary);
+        }
+
+        .system-status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+
+        .status-card {
+            background: rgba(15, 23, 42, 0.42);
+            border-radius: 16px;
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .status-card strong {
+            font-size: 0.95rem;
+        }
+
+        .status-card span {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 600;
+        }
+
+        .status-indicator .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        @media (max-width: 1200px) {
+            body {
+                flex-direction: column;
+            }
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                flex-direction: row;
+                flex-wrap: wrap;
+                gap: 16px;
+            }
+            .sidebar nav {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+            .sidebar-footer {
+                width: 100%;
+            }
+            header {
+                padding: 24px;
+            }
+            .content {
+                padding: 24px;
+            }
+            .dual-panel {
+                grid-template-columns: 1fr;
+            }
+            .application-card {
+                grid-template-columns: repeat(2, 1fr);
+                row-gap: 12px;
+            }
+            .application-card > :nth-child(3),
+            .application-card > :nth-child(4),
+            .application-card > :nth-child(5) {
+                justify-self: flex-start;
+            }
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .profile {
+                align-self: stretch;
+                justify-content: space-between;
+                width: 100%;
+            }
+            .search {
+                width: 100%;
+                max-width: none;
+            }
+            .metrics-grid {
+                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-logo">HX</div>
+            <div>
+                <h1>Helix Control</h1>
+                <span style="font-size:0.8rem;color:var(--text-muted);">Evergreen Maintenance Platform</span>
+            </div>
+        </div>
+        <nav>
+            <span>Navigation</span>
+            <a class="nav-link active" href="#overview">Dashboard Overview</a>
+            <a class="nav-link" href="#applications">Applications</a>
+            <a class="nav-link" href="#approvals">Approvals <span class="nav-badge" id="pending-badge">0</span></a>
+            <a class="nav-link" href="#testing">Testing</a>
+            <a class="nav-link" href="#history">History</a>
+            <a class="nav-link" href="#analytics">Analytics</a>
+            <a class="nav-link" href="#llm">LLM Config</a>
+            <a class="nav-link" href="#settings">Settings</a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="status-indicator" id="system-indicator">
+                <span class="dot" style="background: var(--warning);"></span>
+                Checking...
+            </div>
+            <div style="margin-top:8px;font-size:0.78rem;">
+                WebAssembly runtime provides sandboxed execution for regression testing directly in the browser.
+            </div>
+        </div>
+    </aside>
+
+    <div class="main-area">
+        <header>
+            <div>
+                <h2>Dashboard Overview</h2>
+                <div style="color:var(--text-muted);font-size:0.9rem;">Monitor every Python upgrade stream across your organization.</div>
+            </div>
+            <div class="search">
+                <svg fill="none" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="m21 21-3.8-3.8m1.1-5.3a6.4 6.4 0 1 1-12.9 0 6.4 6.4 0 0 1 12.9 0z" />
+                </svg>
+                <input type="search" placeholder="Search applications, components, or changes" aria-label="Search">
+            </div>
+            <div class="profile">
+                <div class="status-pill" id="wasm-status">WASM Pending</div>
+                <div class="profile-avatar">AD</div>
+            </div>
+        </header>
+
+        <main class="content">
+            <section class="metrics-grid" id="metrics">
+                <article class="metric-card">
+                    <span>Total Applications</span>
+                    <div class="metric-value" data-stat="applications">0</div>
+                    <div class="metric-trend neutral" data-stat-trend="applications">Awaiting data</div>
+                </article>
+                <article class="metric-card">
+                    <span>Pending Approvals</span>
+                    <div class="metric-value" data-stat="approvals">0</div>
+                    <div class="metric-trend warning">Requires review</div>
+                </article>
+                <article class="metric-card">
+                    <span>Upgrades This Cycle</span>
+                    <div class="metric-value" data-stat="upgrades">0</div>
+                    <div class="metric-trend positive" data-stat-trend="upgrades">Automated by Helix</div>
+                </article>
+                <article class="metric-card">
+                    <span>Avg. Test Pass Rate</span>
+                    <div class="metric-value" data-stat="pass-rate">0%</div>
+                    <div class="metric-trend" data-stat-trend="pass-rate">Testing not started</div>
+                </article>
+            </section>
+
+            <section class="panel" id="quick-actions">
+                <div class="section-title">
+                    <h3>Quick Actions</h3>
+                    <span>Launch high-impact operations</span>
+                </div>
+                <div class="quick-actions">
+                    <div class="quick-action">
+                        <strong>Discover New Apps</strong>
+                        <span>Scan repositories and auto-register Python services.</span>
+                    </div>
+                    <div class="quick-action">
+                        <strong>Run Analysis</strong>
+                        <span>Use LLM-assisted heuristics to size upgrade complexity.</span>
+                    </div>
+                    <div class="quick-action">
+                        <strong>Upload Project</strong>
+                        <span>Drop in a project archive to run WASM-based smoke tests.</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="dual-panel" id="applications">
+                <div class="panel">
+                    <div class="section-title">
+                        <h3>Active Applications</h3>
+                        <span id="active-apps-count">0 active streams</span>
+                    </div>
+                    <div class="applications-list" id="applications-list">
+                        <div class="application-card" style="opacity:0.6;">
+                            <div>
+                                <strong>No applications yet</strong>
+                                <div class="application-meta">Register a repository to start tracking upgrades.</div>
+                            </div>
+                            <div class="application-meta">–</div>
+                            <div class="application-status">
+                                <span class="status-dot analyzing"></span>
+                                <span>Idle</span>
+                            </div>
+                            <div class="pill neutral">0% Tests</div>
+                            <div class="application-meta">–</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="panel" id="recent-activity">
+                    <div class="section-title">
+                        <h3>Recent Activity</h3>
+                        <span id="activity-span">Awaiting events</span>
+                    </div>
+                    <div class="recent-activity" id="activity-list">
+                        <div class="activity-item" style="opacity:0.6;">
+                            <time>—</time>
+                            <div>
+                                <div class="message">No activity yet. Deploy agents or trigger analyses to populate this stream.</div>
+                                <div class="application-meta">Helix event bus</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="dual-panel" id="approvals">
+                <div class="panel">
+                    <div class="section-title">
+                        <h3>Pending Approvals</h3>
+                        <span>Review and promote changes</span>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Change ID</th>
+                                    <th>Application</th>
+                                    <th>Component</th>
+                                    <th>Reason</th>
+                                    <th>Tests</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pending-table">
+                                <tr>
+                                    <td colspan="5" style="padding:20px;color:var(--text-muted);">Everything is up to date.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="panel" id="llm">
+                    <div class="section-title">
+                        <h3>LLM + Testing Posture</h3>
+                        <span>Cross-environment diagnostics</span>
+                    </div>
+                    <div class="system-status-grid">
+                        <div class="status-card">
+                            <span>LLM Provider</span>
+                            <strong id="llm-provider">—</strong>
+                            <span id="llm-model">Model: —</span>
+                        </div>
+                        <div class="status-card">
+                            <span>LLM Health</span>
+                            <strong id="llm-health">No tests executed</strong>
+                            <span id="llm-tests">0 successful • 0 failed</span>
+                        </div>
+                        <div class="status-card">
+                            <span>WASM Test Agent</span>
+                            <strong id="wasm-health">Offline</strong>
+                            <span id="wasm-tests">Sandbox not initialized</span>
+                        </div>
+                        <div class="status-card">
+                            <span>Analytics Coverage</span>
+                            <strong id="analytics-coverage">0 tracked changes</strong>
+                            <span id="analytics-response">Avg response time — ms</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const formatter = new Intl.DateTimeFormat(undefined, {
+            hour: '2-digit', minute: '2-digit', second: '2-digit',
+            month: 'short', day: 'numeric'
+        });
+
+        const passRateFormatter = new Intl.NumberFormat(undefined, {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 1
+        });
+
+        function computeApplicationStatus(change) {
+            if (change.is_safe_to_deploy) {
+                return { label: 'Ready', dot: 'ready' };
+            }
+            if (change.approval_status === 'approved') {
+                return { label: 'Approved', dot: 'ready' };
+            }
+            if (change.approval_status === 'pending') {
+                return { label: 'Analyzing', dot: 'analyzing' };
+            }
+            if (change.approval_status === 'rejected') {
+                return { label: 'Needs Attention', dot: 'analyzing' };
+            }
+            return { label: 'Testing', dot: 'testing' };
+        }
+
+        function deriveRiskBadge(rate) {
+            if (rate >= 90) return { label: `${rate}% Tests`, className: 'pill success' };
+            if (rate >= 60) return { label: `${rate}% Tests`, className: 'pill warning' };
+            return { label: `${rate}% Tests`, className: 'pill danger' };
+        }
+
+        function renderApplications(changes) {
+            const container = document.getElementById('applications-list');
+            container.innerHTML = '';
+
+            if (!changes.length) {
+                container.innerHTML = `<div class="application-card" style="opacity:0.6;">
+                    <div>
+                        <strong>No applications yet</strong>
+                        <div class="application-meta">Register a repository to start tracking upgrades.</div>
+                    </div>
+                    <div class="application-meta">–</div>
+                    <div class="application-status">
+                        <span class="status-dot analyzing"></span>
+                        <span>Idle</span>
+                    </div>
+                    <div class="pill neutral">0% Tests</div>
+                    <div class="application-meta">–</div>
+                </div>`;
+                document.getElementById('active-apps-count').textContent = '0 active streams';
+                return;
+            }
+
+            const grouped = new Map();
+            changes.forEach(change => {
+                const existing = grouped.get(change.application) || [];
+                existing.push(change);
+                grouped.set(change.application, existing);
+            });
+
+            const apps = Array.from(grouped.entries()).map(([application, entries]) => {
+                const sorted = entries.sort((a, b) => new Date(b.proposed_at) - new Date(a.proposed_at));
+                const latest = sorted[0];
+                const passRate = Math.round(latest.test_pass_rate || 0);
+                const badge = deriveRiskBadge(passRate);
+                const status = computeApplicationStatus(latest);
+                const tests = `${latest.tests_passed}/${latest.total_tests_run}`;
+                const component = latest.component || 'Unknown component';
+
+                return {
+                    application,
+                    component,
+                    passRate,
+                    badge,
+                    status,
+                    tests
+                };
+            });
+
+            document.getElementById('active-apps-count').textContent = `${apps.length} active ${apps.length === 1 ? 'stream' : 'streams'}`;
+
+            apps.forEach(app => {
+                const card = document.createElement('div');
+                card.className = 'application-card';
+                card.innerHTML = `
+                    <div>
+                        <strong>${app.application}</strong>
+                        <div class="application-meta">${app.component}</div>
+                    </div>
+                    <div class="application-meta">${app.tests} tests</div>
+                    <div class="application-status">
+                        <span class="status-dot ${app.status.dot}"></span>
+                        <span>${app.status.label}</span>
+                    </div>
+                    <div class="${app.badge.className}">${app.badge.label}</div>
+                    <div class="application-meta">Updated ${formatter.format(new Date())}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderPending(pending) {
+            const tbody = document.getElementById('pending-table');
+            tbody.innerHTML = '';
+
+            if (!pending.length) {
+                tbody.innerHTML = `<tr><td colspan="5" style="padding:20px;color:var(--text-muted);">Everything is up to date.</td></tr>`;
+                return;
+            }
+
+            pending.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.change_id}</td>
+                    <td>${item.application}</td>
+                    <td>${item.component}</td>
+                    <td>${item.reason || 'Pending review'}</td>
+                    <td>${item.tests_passed}/${item.total_tests_run}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function renderActivity(logs) {
+            const container = document.getElementById('activity-list');
+            container.innerHTML = '';
+
+            if (!logs.length) {
+                container.innerHTML = `<div class="activity-item" style="opacity:0.6;">
+                    <time>—</time>
+                    <div>
+                        <div class="message">No activity yet. Deploy agents or trigger analyses to populate this stream.</div>
+                        <div class="application-meta">Helix event bus</div>
+                    </div>
+                </div>`;
+                document.getElementById('activity-span').textContent = 'Awaiting events';
+                return;
+            }
+
+            document.getElementById('activity-span').textContent = `${logs.length} recent events`;
+
+            logs.slice(-6).reverse().forEach(log => {
+                const item = document.createElement('div');
+                item.className = 'activity-item';
+                item.innerHTML = `
+                    <time>${formatter.format(new Date(log.timestamp))}</time>
+                    <div>
+                        <div class="message">${log.message}</div>
+                        <div class="application-meta">${log.level.toUpperCase()} · ${log.context || 'Helix Core'}</div>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function renderStatus(status) {
+            const indicator = document.getElementById('system-indicator');
+            const dotColor = status.status === 'online' ? 'var(--success)' : 'var(--danger)';
+            indicator.innerHTML = `<span class="dot" style="background:${dotColor};"></span>${status.status === 'online' ? 'Operational' : 'Offline'}`;
+
+            const wasmStatus = document.getElementById('wasm-status');
+            const wasmHealth = document.getElementById('wasm-health');
+            const wasmTests = document.getElementById('wasm-tests');
+
+            if (status.wasm_enabled) {
+                wasmStatus.textContent = 'WASM Online';
+                wasmStatus.style.background = 'rgba(34, 197, 94, 0.2)';
+                wasmStatus.style.color = 'var(--success)';
+                wasmHealth.textContent = 'Sandboxed testing enabled';
+                wasmTests.textContent = 'Continuous smoke tests will run automatically';
+            } else {
+                wasmStatus.textContent = 'WASM Offline';
+                wasmStatus.style.background = 'rgba(248, 113, 113, 0.2)';
+                wasmStatus.style.color = 'var(--danger)';
+                wasmHealth.textContent = 'WASM agent unavailable';
+                wasmTests.textContent = 'Provide python.wasm to enable browser-native testing';
+            }
+        }
+
+        function renderStats(changesStats, llmStats, changeCount, pendingCount) {
+            const applications = document.querySelector('[data-stat="applications"]');
+            applications.textContent = changeCount;
+            document.querySelector('[data-stat-trend="applications"]').textContent = changeCount ? 'Actively monitored' : 'Awaiting registration';
+
+            const approvals = document.querySelector('[data-stat="approvals"]');
+            approvals.textContent = pendingCount;
+
+            const upgrades = document.querySelector('[data-stat="upgrades"]');
+            upgrades.textContent = changesStats.approved || 0;
+            document.querySelector('[data-stat-trend="upgrades"]').textContent = changesStats.approved ? 'Ready for rollout' : 'No approvals yet';
+
+            const passRate = Math.round(changesStats.overall_test_pass_rate || 0);
+            const passRateElement = document.querySelector('[data-stat="pass-rate"]');
+            passRateElement.textContent = `${passRate}%`;
+            const passTrend = document.querySelector('[data-stat-trend="pass-rate"]');
+            passTrend.textContent = changesStats.total_tests_run ? `${changesStats.total_tests_passed}/${changesStats.total_tests_run} successful` : 'Testing not started';
+
+            document.getElementById('llm-provider').textContent = llmStats.llm_provider || 'Not configured';
+            document.getElementById('llm-model').textContent = `Model: ${llmStats.llm_model || '—'}`;
+            document.getElementById('llm-health').textContent = llmStats.total_analyses ? 'LLM in active use' : 'No analyses requested';
+            document.getElementById('llm-tests').textContent = `${llmStats.successful_tests || 0} successful • ${llmStats.failed_tests || 0} failed`;
+
+            document.getElementById('analytics-coverage').textContent = `${changesStats.total_changes || 0} tracked changes`;
+            document.getElementById('analytics-response').textContent = `Avg response time ${Math.round((llmStats.average_response_time || 0) * 1000)} ms`;
+
+            document.getElementById('pending-badge').textContent = pendingCount;
+        }
+
+        async function loadDashboard() {
+            try {
+                const [statusRes, statsRes, changesRes, pendingRes, logsRes] = await Promise.all([
+                    fetch('/api/status'),
+                    fetch('/api/statistics'),
+                    fetch('/api/changes'),
+                    fetch('/api/changes/pending'),
+                    fetch('/api/logs')
+                ]);
+
+                if (!statusRes.ok) throw new Error('Failed to load status');
+
+                const status = await statusRes.json();
+                const stats = await statsRes.json();
+                const changes = await changesRes.json();
+                const pending = await pendingRes.json();
+                const logs = await logsRes.json();
+
+                renderStatus(status);
+                renderStats(stats.changes || {}, stats.llm || {}, new Set(changes.map(c => c.application)).size, pending.length);
+                renderApplications(changes);
+                renderPending(pending);
+                renderActivity(logs);
+            } catch (error) {
+                console.error('Unable to initialise dashboard', error);
+                const indicator = document.getElementById('system-indicator');
+                indicator.innerHTML = `<span class="dot" style="background: var(--danger);"></span>Offline`;
+            }
+        }
+
+        loadDashboard();
+        setInterval(loadDashboard, 30000);
+    </script>
+</body>
+</html>
