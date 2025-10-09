@@ -1,0 +1,1231 @@
+< !DOCTYPE
+html >
+< html
+lang = "en" >
+< head >
+< meta
+charset = "UTF-8" >
+< meta
+name = "viewport"
+content = "width=device-width, initial-scale=1.0" >
+< title > Helix - Evergreen
+Maintenance < / title >
+< style >
+*{
+    margin: 0;
+padding: 0;
+box - sizing: border - box;
+}
+
+body
+{
+    font - family: -apple - system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans - serif;
+background:  # f5f7fa;
+color:  # 2c3e50;
+}
+
+.header
+{
+    background: linear - gradient(135deg,  # 667eea 0%, #764ba2 100%);
+color: white;
+padding: 2
+rem;
+box - shadow: 0
+2
+px
+10
+px
+rgba(0, 0, 0, 0.1);
+}
+
+.header
+h1
+{
+    font - size: 2rem;
+margin - bottom: 0.5
+rem;
+}
+
+.status - indicator
+{
+    display: inline - block;
+width: 10
+px;
+height: 10
+px;
+border - radius: 50 %;
+margin - right: 8
+px;
+}
+
+.status - online
+{background:  # 10b981; }
+.status - offline
+{background:  # ef4444; }
+
+.container
+{
+    max - width: 1400px;
+margin: 0
+auto;
+padding: 2
+rem;
+}
+
+.tabs
+{
+    display: flex;
+gap: 1
+rem;
+margin - bottom: 2
+rem;
+border - bottom: 2
+px
+solid  # e5e7eb;
+}
+
+.tab
+{
+    padding: 1rem 1.5rem;
+background: none;
+border: none;
+cursor: pointer;
+font - size: 1
+rem;
+color:  # 6b7280;
+transition: all
+0.2
+s;
+border - bottom: 3
+px
+solid
+transparent;
+}
+
+.tab: hover
+{
+    color:  # 667eea;
+}
+
+.tab.active
+{
+    color:  # 667eea;
+        border - bottom - color:  # 667eea;
+}
+
+.tab - content
+{
+    display: none;
+}
+
+.tab - content.active
+{
+    display: block;
+}
+
+.card
+{
+    background: white;
+padding: 2
+rem;
+border - radius: 8
+px;
+box - shadow: 0
+1
+px
+3
+px
+rgba(0, 0, 0, 0.1);
+margin - bottom: 1.5
+rem;
+}
+
+.stats - grid
+{
+    display: grid;
+grid - template - columns: repeat(auto - fit, minmax(250
+px, 1
+fr));
+gap: 1.5
+rem;
+margin - bottom: 2
+rem;
+}
+
+.stat - card
+{
+    background: white;
+padding: 1.5
+rem;
+border - radius: 8
+px;
+box - shadow: 0
+1
+px
+3
+px
+rgba(0, 0, 0, 0.1);
+}
+
+.stat - label
+{
+    font - size: 0.875rem;
+color:  # 6b7280;
+margin - bottom: 0.5
+rem;
+}
+
+.stat - value
+{
+    font - size: 2rem;
+font - weight: bold;
+color:  # 1f2937;
+}
+
+.change - list
+{
+    display: flex;
+flex - direction: column;
+gap: 1
+rem;
+}
+
+.change - card
+{
+    background: white;
+padding: 1.5
+rem;
+border - radius: 8
+px;
+box - shadow: 0
+1
+px
+3
+px
+rgba(0, 0, 0, 0.1);
+border - left: 4
+px
+solid  # 667eea;
+}
+
+.change - header
+{
+    display: flex;
+justify - content: space - between;
+align - items: start;
+margin - bottom: 1
+rem;
+}
+
+.change - title
+{
+    font - size: 1.125rem;
+font - weight: 600;
+margin - bottom: 0.25
+rem;
+}
+
+.change - meta
+{
+    font - size: 0.875rem;
+color:  # 6b7280;
+}
+
+.badge
+{
+    display: inline - block;
+padding: 0.25
+rem
+0.75
+rem;
+border - radius: 9999
+px;
+font - size: 0.75
+rem;
+font - weight: 600;
+}
+
+.badge - pending
+{background:  # fef3c7; color: #92400e; }
+.badge - approved
+{background:  # d1fae5; color: #065f46; }
+.badge - rejected
+{background:  # fee2e2; color: #991b1b; }
+
+.button
+{
+    padding: 0.5rem 1rem;
+border: none;
+border - radius: 6
+px;
+cursor: pointer;
+font - size: 0.875
+rem;
+transition: all
+0.2
+s;
+}
+
+.button - primary
+{
+    background:  # 667eea;
+        color: white;
+}
+
+.button - primary: hover
+{
+    background:  # 5568d3;
+}
+
+.button - secondary
+{
+    background:  # e5e7eb;
+        color:  # 374151;
+}
+
+.button - secondary: hover
+{
+    background:  # d1d5db;
+}
+
+.button - danger
+{
+    background:  # ef4444;
+        color: white;
+}
+
+.button - danger: hover
+{
+    background:  # dc2626;
+}
+
+.form - group
+{
+    margin - bottom: 1.5rem;
+}
+
+.form - label
+{
+    display: block;
+margin - bottom: 0.5
+rem;
+font - weight: 500;
+}
+
+.form - input,.form - textarea
+{
+    width: 100 %;
+padding: 0.75
+rem;
+border: 1
+px
+solid  # d1d5db;
+border - radius: 6
+px;
+font - family: inherit;
+}
+
+.form - textarea
+{
+    min - height: 150px;
+font - family: 'Monaco', 'Courier New', monospace;
+}
+
+.code - diff
+{
+    display: grid;
+grid - template - columns: 1
+fr
+1
+fr;
+gap: 1
+rem;
+margin - top: 1
+rem;
+}
+
+.code - panel
+{
+    background:  # 1f2937;
+        color:  # f3f4f6;
+padding: 1
+rem;
+border - radius: 6
+px;
+overflow - x: auto;
+}
+
+.code - panel
+pre
+{
+    margin: 0;
+font - family: 'Monaco', 'Courier New', monospace;
+font - size: 0.875
+rem;
+}
+
+.log - entry
+{
+    padding: 0.75rem;
+border - left: 3
+px
+solid  # 667eea;
+background:  # f9fafb;
+margin - bottom: 0.5
+rem;
+border - radius: 4
+px;
+}
+
+.log - timestamp
+{
+    font - size: 0.75rem;
+color:  # 6b7280;
+}
+
+.loading
+{
+    text - align: center;
+padding: 2
+rem;
+color:  # 6b7280;
+}
+< / style >
+    < / head >
+        < body >
+        < div
+
+
+class ="header" >
+
+< h1 >🧬 Helix - Evergreen
+Maintenance < / h1 >
+< p >
+< span
+
+
+class ="status-indicator status-online" > < / span >
+
+< span
+id = "system-status" > System
+Online < / span >
+< / p >
+< / div >
+
+< div
+
+
+class ="container" >
+
+< div
+
+
+class ="tabs" >
+
+< button
+
+
+class ="tab active" onclick="switchTab('overview')" > Overview < / button >
+
+< button
+
+
+class ="tab" onclick="switchTab('approvals')" > Approvals < / button >
+
+< button
+
+
+class ="tab" onclick="switchTab('propose')" > Propose Change < / button >
+
+< button
+
+
+class ="tab" onclick="switchTab('llm')" > LLM Config < / button >
+
+< button
+
+
+class ="tab" onclick="switchTab('logs')" > Logs < / button >
+
+< / div >
+
+< !-- Overview
+Tab -->
+< div
+id = "overview"
+
+
+class ="tab-content active" >
+
+< div
+
+
+class ="stats-grid" id="stats-grid" >
+
+< div
+
+
+class ="stat-card" >
+
+< div
+
+
+class ="stat-label" > Total Changes < / div >
+
+< div
+
+
+class ="stat-value" id="stat-total" > 0 < / div >
+
+< / div >
+< div
+
+
+class ="stat-card" >
+
+< div
+
+
+class ="stat-label" > Pending Approvals < / div >
+
+< div
+
+
+class ="stat-value" id="stat-pending" > 0 < / div >
+
+< / div >
+< div
+
+
+class ="stat-card" >
+
+< div
+
+
+class ="stat-label" > Approved < / div >
+
+< div
+
+
+class ="stat-value" id="stat-approved" > 0 < / div >
+
+< / div >
+< div
+
+
+class ="stat-card" >
+
+< div
+
+
+class ="stat-label" > Test Pass Rate < / div >
+
+< div
+
+
+class ="stat-value" id="stat-pass-rate" > 0 % < / div >
+
+< / div >
+< / div >
+
+< div
+
+
+class ="card" >
+
+< h2 > All
+Changes < / h2 >
+< div
+id = "all-changes"
+
+
+class ="change-list loading" >
+
+
+Loading...
+< / div >
+< / div >
+< / div >
+
+< !-- Approvals
+Tab -->
+< div
+id = "approvals"
+
+
+class ="tab-content" >
+
+< div
+
+
+class ="card" >
+
+< h2 > Pending
+Approvals < / h2 >
+< div
+id = "pending-changes"
+
+
+class ="change-list loading" >
+
+
+Loading...
+< / div >
+< / div >
+< / div >
+
+< !-- Propose
+Change
+Tab -->
+< div
+id = "propose"
+
+
+class ="tab-content" >
+
+< div
+
+
+class ="card" >
+
+< h2 > Propose
+Code
+Change < / h2 >
+< form
+id = "propose-form" >
+< div
+
+
+class ="form-group" >
+
+< label
+
+
+class ="form-label" > Change ID < / label >
+
+< input
+type = "text"
+
+
+class ="form-input" id="change-id" required placeholder="change-001" >
+
+< / div >
+
+< div
+
+
+class ="form-group" >
+
+< label
+
+
+class ="form-label" > Application < / label >
+
+< input
+type = "text"
+
+
+class ="form-input" id="application" required placeholder="payments" >
+
+< / div >
+
+< div
+
+
+class ="form-group" >
+
+< label
+
+
+class ="form-label" > Component < / label >
+
+< input
+type = "text"
+
+
+class ="form-input" id="component" required placeholder="payment_processor.py" >
+
+< / div >
+
+< div
+
+
+class ="form-group" >
+
+< label
+
+
+class ="form-label" > Reason < / label >
+
+< input
+type = "text"
+
+
+class ="form-input" id="reason" required placeholder="Add support for new payment method" >
+
+< / div >
+
+< div
+
+
+class ="form-group" >
+
+< label
+
+
+class ="form-label" > Original Code < / label >
+
+< textarea
+
+
+class ="form-textarea" id="original-code" required > < / textarea >
+
+< / div >
+
+< div
+
+
+class ="form-group" >
+
+< label
+
+
+class ="form-label" > Modified Code < / label >
+
+< textarea
+
+
+class ="form-textarea" id="modified-code" required > < / textarea >
+
+< / div >
+
+< button
+type = "submit"
+
+
+class ="button button-primary" > Propose Change < / button >
+
+< / form >
+< / div >
+< / div >
+
+< !-- LLM
+Config
+Tab -->
+< div
+id = "llm"
+
+
+class ="tab-content" >
+
+< div
+
+
+class ="card" >
+
+< h2 > Configure
+LLM < / h2 >
+< form
+id = "llm-form" >
+< div
+
+
+class ="form-group" >
+
+< label
+
+
+class ="form-label" > Provider < / label >
+
+< select
+
+
+class ="form-input" id="llm-provider" >
+
+< option
+value = "anthropic" > Anthropic
+Claude < / option >
+< option
+value = "openai" > OpenAI
+GPT < / option >
+< option
+value = "ollama" > Ollama(Local) < / option >
+< / select >
+< / div >
+
+< div
+
+
+class ="form-group" >
+
+< label
+
+
+class ="form-label" > API Key < / label >
+
+< input
+type = "password"
+
+
+class ="form-input" id="llm-api-key" placeholder="sk-..." >
+
+< / div >
+
+< div
+
+
+class ="form-group" >
+
+< label
+
+
+class ="form-label" > Model < / label >
+
+< input
+type = "text"
+
+
+class ="form-input" id="llm-model" placeholder="claude-sonnet-4-5-20250929" >
+
+< / div >
+
+< button
+type = "submit"
+
+
+class ="button button-primary" > Save Configuration < / button >
+
+< button
+type = "button"
+
+
+class ="button button-secondary" onclick="testLLM()" > Test Connection < / button >
+
+< / form >
+< div
+id = "llm-test-result" > < / div >
+< / div >
+< / div >
+
+< !-- Logs
+Tab -->
+< div
+id = "logs"
+
+
+class ="tab-content" >
+
+< div
+
+
+class ="card" >
+
+< h2 > System
+Logs < / h2 >
+< div
+id = "logs-list" > < / div >
+< / div >
+< / div >
+< / div >
+
+< script >
+// Tab
+switching
+function
+switchTab(tabName)
+{
+    document.querySelectorAll('.tab').forEach(t= > t.classList.remove('active'));
+document.querySelectorAll('.tab-content').forEach(c= > c.classList.remove('active'));
+
+event.target.classList.add('active');
+document.getElementById(tabName).classList.add('active');
+
+// Load
+data
+for the tab
+if (tabName === 'overview') loadOverview();
+if (tabName == = 'approvals') loadPendingApprovals();
+if (tabName == = 'logs') loadLogs();
+}
+
+// Load
+overview
+data
+async function
+loadOverview()
+{
+try {
+const[stats, changes] = await Promise.all([
+fetch('/api/statistics').then(r = > r.json()),
+fetch('/api/changes').then(r = > r.json())
+]);
+
+// Update stats
+document.getElementById('stat-total').textContent = stats.changes.total_changes;
+document.getElementById('stat-pending').textContent = stats.changes.pending;
+document.getElementById('stat-approved').textContent = stats.changes.approved;
+document.getElementById('stat-pass-rate').textContent =
+stats.changes.overall_test_pass_rate.toFixed(1) + '%';
+
+// Display changes
+const changesList = document.getElementById('all-changes');
+changesList.className = 'change-list';
+
+if (changes.length == = 0) {
+changesList.innerHTML = '<p>No changes yet. Propose your first change!</p>';
+} else {
+changesList.innerHTML = changes.map(c = > `
+< div
+
+
+class ="change-card" >
+
+< div
+
+
+class ="change-header" >
+
+< div >
+< div
+
+
+class ="change-title" > ${c.change_id} < / div >
+
+< div
+
+
+class ="change-meta" > ${c.application} / ${c.component} < / div >
+
+< / div >
+< span
+
+
+class ="badge badge-${c.approval_status}" > ${c.approval_status} < / span >
+
+< / div >
+< p >${c.reason} < / p >
+< p
+style = "margin-top: 0.5rem; font-size: 0.875rem; color: #6b7280;" >
+Tests: ${c.tests_passed} /${c.total_tests_run}
+passed
+(${c.test_pass_rate.toFixed(1)} % )
+< / p >
+< / div >
+`).join('');
+}
+} catch(error)
+{
+    console.error('Error loading overview:', error);
+}
+}
+
+// Load
+pending
+approvals
+async function
+loadPendingApprovals()
+{
+try {
+const changes = await fetch('/api/changes/pending').then(r = > r.json());
+
+const changesList = document.getElementById('pending-changes');
+changesList.className = 'change-list';
+
+if (changes.length == = 0) {
+changesList.innerHTML = '<p>No pending approvals.</p>';
+} else {
+changesList.innerHTML = changes.map(c = > `
+< div
+
+
+class ="change-card" >
+
+< div
+
+
+class ="change-header" >
+
+< div >
+< div
+
+
+class ="change-title" > ${c.change_id} < / div >
+
+< div
+
+
+class ="change-meta" > ${c.application} / ${c.component} < / div >
+
+< / div >
+< / div >
+< p >${c.reason} < / p >
+< p
+style = "margin-top: 0.5rem; font-size: 0.875rem; color: #6b7280;" >
+Tests: ${c.tests_passed} /${c.total_tests_run}
+passed
+< / p >
+< div
+style = "margin-top: 1rem; display: flex; gap: 0.5rem;" >
+< button
+
+
+class ="button button-primary" onclick="approveChange('${c.change_id}')" >
+
+✓ Approve
+< / button >
+< button
+
+
+class ="button button-secondary" onclick="viewDetails('${c.change_id}')" >
+
+👁 View
+Details
+< / button >
+< button
+
+
+class ="button button-danger" onclick="rejectChange('${c.change_id}')" >
+
+✗ Reject
+< / button >
+< / div >
+< / div >
+`).join('');
+}
+} catch(error)
+{
+    console.error('Error loading approvals:', error);
+}
+}
+
+// Approve
+change
+async function
+approveChange(changeId)
+{
+if (!confirm('Are you sure you want to approve this change?')) return;
+
+try {
+await fetch(` / api / changes / ${changeId} / approve`, {
+method: 'POST',
+headers: {'Content-Type': 'application/json'},
+body: JSON.stringify({approved_by: 'web_user'})
+});
+
+alert('Change approved!');
+loadPendingApprovals();
+} catch(error)
+{
+    alert('Error approving change: ' + error.message);
+}
+}
+
+// Reject
+change
+async function
+rejectChange(changeId)
+{
+const
+reason = prompt('Reason for rejection:');
+if (!reason) return;
+
+try {
+await fetch(` / api / changes / ${changeId} / reject`, {
+method: 'POST',
+headers: {'Content-Type': 'application/json'},
+body: JSON.stringify({reason})
+});
+
+alert('Change rejected!');
+loadPendingApprovals();
+} catch(error)
+{
+    alert('Error rejecting change: ' + error.message);
+}
+}
+
+// View
+details
+async function
+viewDetails(changeId)
+{
+try {
+const change = await fetch(` / api / changes / ${changeId}`).then(r = > r.json());
+
+alert(`Change Details:\
+    n\n
+` +
+`ID: ${change.change_id}\n
+` +
+`Application: ${change.application}\n
+` +
+`Component: ${change.component}\n
+` +
+`Reason: ${change.reason}\n
+` +
+`Status: ${change.approval_status}\n
+` +
+`Tests: ${change.tests_passed} /${change.total_tests_run}\n
+`
+);
+} catch(error)
+{
+    alert('Error loading details: ' + error.message);
+}
+}
+
+// Propose
+change
+form
+document.getElementById('propose-form').addEventListener('submit', async (e) = > {
+    e.preventDefault();
+
+const
+data = {
+    change_id: document.getElementById('change-id').value,
+    application: document.getElementById('application').value,
+    component: document.getElementById('component').value,
+    reason: document.getElementById('reason').value,
+    original_code: document.getElementById('original-code').value,
+    modified_code: document.getElementById('modified-code').value,
+    proposed_by: 'web_user',
+};
+
+try {
+const response = await fetch('/api/changes/propose', {
+method: 'POST',
+headers: {'Content-Type': 'application/json'},
+body: JSON.stringify(data)
+});
+
+if (response.ok) {
+alert('Change proposed successfully!');
+e.target.reset();
+switchTab('approvals');
+} else {
+const error = await response.json();
+alert('Error: ' + error.error);
+}
+} catch (error) {
+alert('Error proposing change: ' + error.message);
+}
+});
+
+// LLM
+configuration
+form
+document.getElementById('llm-form').addEventListener('submit', async (e) = > {
+e.preventDefault();
+
+const
+data = {
+    provider: document.getElementById('llm-provider').value,
+    api_key: document.getElementById('llm-api-key').value,
+    model: document.getElementById('llm-model').value,
+    config_name: 'web_config',
+};
+
+try {
+const response = await fetch('/api/llm/configure', {
+method: 'POST',
+headers: {'Content-Type': 'application/json'},
+body: JSON.stringify(data)
+});
+
+if (response.ok) {
+alert('LLM configured successfully!');
+} else {
+const error = await response.json();
+alert('Error: ' + error.error);
+}
+} catch (error) {
+alert('Error configuring LLM: ' + error.message);
+}
+});
+
+// Test
+LLM
+connection
+async function
+testLLM()
+{
+try {
+const response = await fetch('/api/llm/test', {
+method: 'POST',
+headers: {'Content-Type': 'application/json'},
+body: JSON.stringify({config_name: 'web_config'})
+});
+
+const
+result = await response.json();
+
+const
+resultDiv = document.getElementById('llm-test-result');
+if (result.success)
+{
+    resultDiv.innerHTML = ` < p
+style = "color: green; margin-top: 1rem;" >✓ Connection
+successful! Response
+time: ${result.response_time.toFixed(2)}
+s < / p > `;
+} else {
+    resultDiv.innerHTML = ` < p
+style = "color: red; margin-top: 1rem;" >✗ Connection
+failed: ${result.error_message} < / p > `;
+}
+} catch(error)
+{
+    alert('Error testing LLM: ' + error.message);
+}
+}
+
+// Load
+logs
+async function
+loadLogs()
+{
+try {
+const logs = await fetch('/api/logs').then(r = > r.json());
+
+const logsList = document.getElementById('logs-list');
+logsList.innerHTML = logs.map(log = > `
+< div
+
+
+class ="log-entry" >
+
+< div
+
+
+class ="log-timestamp" > ${new Date(log.timestamp).toLocaleString()} < / div >
+
+< strong > [${log.level.toUpperCase()}] < / strong > ${log.message}
+${log.context ? ` < div
+style = "color: #6b7280; font-size: 0.875rem;" >${log.context} < / div > `: ''}
+< / div >
+`).join('');
+} catch(error)
+{
+    console.error('Error loading logs:', error);
+}
+}
+
+// Initial
+load
+loadOverview();
+
+// Auto - refresh
+every
+5
+seconds
+setInterval(() = > {
+    const
+activeTab = document.querySelector('.tab.active').textContent.toLowerCase();
+if (activeTab === 'overview')
+loadOverview();
+if (activeTab === 'approvals')
+loadPendingApprovals();
+}, 5000);
+< / script >
+    < / body >
+        < / html >
