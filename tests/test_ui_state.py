@@ -1,3 +1,6 @@
+from datetime import datetime, timezone
+
+from helix.controlpane.llm_ui_state import LLMEnabledUIState
 from helix.controlpane.ui_state import (
     ControlPaneUIState,
     Suggestion,
@@ -6,6 +9,7 @@ from helix.controlpane.ui_state import (
     UploadSource,
     UploadSourceType,
 )
+from helix.data.change_history import ChangeHistoryDatabase, TestResultSnapshot
 
 
 def test_folder_upload_tracks_progress() -> None:
@@ -81,3 +85,85 @@ def test_approving_suggestion_triggers_wasm_execution() -> None:
 
     persisted = state.get_suggestion("suggestion-1")
     assert persisted.status == "approved"
+
+
+def test_dashboard_aggregations_expose_metrics() -> None:
+    history = ChangeHistoryDatabase()
+    ui = LLMEnabledUIState(history_db=history, test_agent=None)
+
+    change_one = ui.propose_code_change(
+        change_id="chg-001",
+        application="payments",
+        component="billing/invoice.py",
+        original_code="print('old')",
+        modified_code="print('new')",
+        reason="Add new payment flow",
+    )
+
+    history.add_test_result(
+        change_one.change_id,
+        TestResultSnapshot(
+            test_id="t-1",
+            timestamp=datetime.now(timezone.utc),
+            exit_code=0,
+            stdout="ok",
+            stderr="",
+            passed=True,
+        ),
+    )
+
+    ui.approve_code_change(change_one.change_id, approved_by="lead", skip_validation=True)
+    history.update_entry(
+        change_one.change_id,
+        deployed=True,
+        deployed_at=datetime.now(timezone.utc),
+    )
+
+    change_two = ui.propose_code_change(
+        change_id="chg-002",
+        application="billing",
+        component="service/api.py",
+        original_code="x = 1",
+        modified_code="x = 2",
+        reason="Update API handler",
+    )
+
+    history.add_test_result(
+        change_two.change_id,
+        TestResultSnapshot(
+            test_id="t-2",
+            timestamp=datetime.now(timezone.utc),
+            exit_code=1,
+            stdout="",
+            stderr="failure",
+            passed=False,
+        ),
+    )
+
+    applications = ui.get_application_overview()
+    assert len(applications) == 2
+
+    payments = next(item for item in applications if item["application"] == "payments")
+    assert payments["status"] == "deployed"
+    assert payments["tests_passed"] == 1
+    assert payments["risk_level"] == "low"
+
+    billing = next(item for item in applications if item["application"] == "billing")
+    assert billing["pending_changes"] == 1
+    assert billing["risk_level"] == "high"
+
+    testing_overview = ui.get_testing_overview()
+    assert testing_overview["metrics"]["total_tests"] == 2
+    assert testing_overview["metrics"]["tests_failed"] == 1
+    assert change_two.change_id in testing_overview["active_changes"]
+
+    timeline = ui.get_change_timeline()
+    kinds = {event["kind"] for event in timeline}
+    assert {"proposed", "test"}.issubset(kinds)
+    assert "deployed" in kinds
+
+    analytics = ui.get_analytics_overview()
+    assert analytics["totals"]["total_changes"] == 2
+    assert analytics["approval_rate"] == 50.0
+    assert analytics["risk_distribution"]["low"] == 1
+    assert analytics["risk_distribution"]["high"] == 1

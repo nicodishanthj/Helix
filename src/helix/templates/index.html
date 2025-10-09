@@ -500,6 +500,119 @@
             border-radius: 50%;
         }
 
+        .table-wrapper {
+            overflow: hidden;
+            border-radius: 16px;
+            border: 1px solid rgba(148, 163, 184, 0.08);
+        }
+
+        .table-wrapper table {
+            min-width: 100%;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+        }
+
+        .stat-card {
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .stat-card span {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .stat-card strong {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .status-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .status-tag.low { background: rgba(34, 197, 94, 0.16); color: var(--success); }
+        .status-tag.medium { background: rgba(245, 158, 11, 0.16); color: var(--warning); }
+        .status-tag.high { background: rgba(248, 113, 113, 0.16); color: var(--danger); }
+        .status-tag.pending { background: rgba(99, 102, 241, 0.16); color: var(--accent); }
+        .status-tag.testing { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+        .status-tag.approved { background: rgba(34, 197, 94, 0.16); color: var(--success); }
+        .status-tag.ready { background: rgba(34, 197, 94, 0.16); color: var(--success); }
+        .status-tag.rejected { background: rgba(248, 113, 113, 0.16); color: var(--danger); }
+        .status-tag.deployed { background: rgba(16, 185, 129, 0.16); color: #10b981; }
+        .status-tag.neutral { background: rgba(148, 163, 184, 0.16); color: var(--text-secondary); }
+
+        .timeline {
+            display: grid;
+            gap: 12px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .timeline-item {
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            gap: 16px;
+            padding: 16px 18px;
+            border-radius: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.08);
+            background: rgba(15, 23, 42, 0.42);
+        }
+
+        .timeline-item strong {
+            font-size: 0.95rem;
+        }
+
+        .analytics-grid {
+            display: grid;
+            gap: 18px;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        }
+
+        .llm-configs {
+            display: grid;
+            gap: 12px;
+        }
+
+        .llm-config-card {
+            padding: 16px 18px;
+            border-radius: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        .settings-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .settings-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 18px;
+            border-radius: 12px;
+            border: 1px solid rgba(148, 163, 184, 0.08);
+            background: rgba(15, 23, 42, 0.42);
+        }
+
         @media (max-width: 1200px) {
             body {
                 flex-direction: column;
@@ -576,7 +689,7 @@
             <a class="nav-link" href="#testing">Testing</a>
             <a class="nav-link" href="#history">History</a>
             <a class="nav-link" href="#analytics">Analytics</a>
-            <a class="nav-link" href="#llm">LLM Config</a>
+            <a class="nav-link" href="#llm-section">LLM Config</a>
             <a class="nav-link" href="#settings">Settings</a>
         </nav>
         <div class="sidebar-footer">
@@ -609,7 +722,7 @@
         </header>
 
         <main class="content">
-            <section class="metrics-grid" id="metrics">
+            <section class="metrics-grid" id="overview">
                 <article class="metric-card">
                     <span>Total Applications</span>
                     <div class="metric-value" data-stat="applications">0</div>
@@ -653,7 +766,7 @@
                 </div>
             </section>
 
-            <section class="dual-panel" id="applications">
+            <section class="dual-panel" id="applications-overview">
                 <div class="panel">
                     <div class="section-title">
                         <h3>Active Applications</h3>
@@ -689,6 +802,33 @@
                             </div>
                         </div>
                     </div>
+                </div>
+            </section>
+
+            <section class="panel" id="applications">
+                <div class="section-title">
+                    <h3>Applications Inventory</h3>
+                    <span>Detailed upgrade posture</span>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Application</th>
+                                <th>Component</th>
+                                <th>Status</th>
+                                <th>Risk</th>
+                                <th>Tests</th>
+                                <th>Pending</th>
+                                <th>Last Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody id="applications-table">
+                            <tr>
+                                <td colspan="7" style="padding:20px;color:var(--text-muted);">No tracked applications yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </section>
 
@@ -743,6 +883,162 @@
                             <strong id="analytics-coverage">0 tracked changes</strong>
                             <span id="analytics-response">Avg response time — ms</span>
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel" id="testing">
+                <div class="section-title">
+                    <h3>Testing Insights</h3>
+                    <span>Recent WASM executions</span>
+                </div>
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <span>Total Tests</span>
+                        <strong id="testing-total">0</strong>
+                        <span>Lifetime executions</span>
+                    </div>
+                    <div class="stat-card">
+                        <span>Passed</span>
+                        <strong id="testing-passed">0</strong>
+                        <span>Successful runs</span>
+                    </div>
+                    <div class="stat-card">
+                        <span>Failed</span>
+                        <strong id="testing-failed">0</strong>
+                        <span>Require investigation</span>
+                    </div>
+                    <div class="stat-card">
+                        <span>Success Rate</span>
+                        <strong id="testing-rate">0%</strong>
+                        <span>Across all changes</span>
+                    </div>
+                </div>
+                <div class="table-wrapper" style="margin-top:18px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Change</th>
+                                <th>Application</th>
+                                <th>Component</th>
+                                <th>Result</th>
+                                <th>Exit Code</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="testing-table">
+                            <tr>
+                                <td colspan="6" style="padding:20px;color:var(--text-muted);">No tests have been executed.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="application-meta" id="testing-active" style="margin-top:12px;">0 pending changes awaiting validation.</div>
+            </section>
+
+            <section class="panel" id="history">
+                <div class="section-title">
+                    <h3>Change Timeline</h3>
+                    <span>Most recent events across Helix</span>
+                </div>
+                <ul class="timeline" id="history-timeline">
+                    <li class="timeline-item" style="opacity:0.6;">
+                        <span class="application-meta">—</span>
+                        <div>
+                            <strong>No activity recorded</strong>
+                            <div class="application-meta">Propose a change to populate the timeline.</div>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="panel" id="analytics">
+                <div class="section-title">
+                    <h3>Analytics Overview</h3>
+                    <span>Macro trends across environments</span>
+                </div>
+                <div class="analytics-grid">
+                    <div class="stat-card">
+                        <span>Total Changes</span>
+                        <strong id="analytics-total">0</strong>
+                        <span id="analytics-total-desc">All tracked modifications</span>
+                    </div>
+                    <div class="stat-card">
+                        <span>Approval Rate</span>
+                        <strong id="analytics-approval-rate">0%</strong>
+                        <span id="analytics-approval-desc">Approvals vs submissions</span>
+                    </div>
+                    <div class="stat-card">
+                        <span>Deployment Rate</span>
+                        <strong id="analytics-deployment-rate">0%</strong>
+                        <span id="analytics-deployment-desc">Approved changes promoted</span>
+                    </div>
+                    <div class="stat-card">
+                        <span>Tests / Change</span>
+                        <strong id="analytics-tests">0</strong>
+                        <span>Average coverage per change</span>
+                    </div>
+                    <div class="stat-card">
+                        <span>Avg Time to Approval</span>
+                        <strong id="analytics-time">0h</strong>
+                        <span>Mean hours from proposal</span>
+                    </div>
+                </div>
+                <div class="application-meta" id="analytics-risk" style="margin-top:16px;">Risk distribution unavailable.</div>
+            </section>
+
+            <section class="panel" id="llm-section">
+                <div class="section-title">
+                    <h3>LLM Configuration</h3>
+                    <span>Provider posture and connectivity</span>
+                </div>
+                <div class="llm-configs" id="llm-configs">
+                    <div class="llm-config-card" style="opacity:0.6;">
+                        <strong>No custom configurations</strong>
+                        <div class="application-meta">Use the API to register providers or load presets.</div>
+                    </div>
+                </div>
+                <div class="table-wrapper" style="margin-top:18px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Test</th>
+                                <th>Status</th>
+                                <th>Response Time</th>
+                                <th>Timestamp</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="llm-test-table">
+                            <tr>
+                                <td colspan="5" style="padding:20px;color:var(--text-muted);">No LLM connectivity tests executed.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel" id="settings">
+                <div class="section-title">
+                    <h3>Control Plane Settings</h3>
+                    <span>Operational posture of Helix</span>
+                </div>
+                <div class="settings-grid">
+                    <div class="settings-item">
+                        <span>System Status</span>
+                        <strong id="settings-system-status">Offline</strong>
+                    </div>
+                    <div class="settings-item">
+                        <span>WASM Testing</span>
+                        <strong id="settings-wasm">Disabled</strong>
+                    </div>
+                    <div class="settings-item">
+                        <span>LLM Configuration</span>
+                        <strong id="settings-llm">Not configured</strong>
+                    </div>
+                    <div class="settings-item">
+                        <span>Active Model</span>
+                        <strong id="settings-model">—</strong>
                     </div>
                 </div>
             </section>
@@ -906,6 +1202,200 @@
             });
         }
 
+        function renderApplicationsTable(applications) {
+            const tbody = document.getElementById('applications-table');
+            if (!tbody) return;
+
+            tbody.innerHTML = '';
+
+            if (!applications.length) {
+                tbody.innerHTML = `<tr><td colspan="7" style="padding:20px;color:var(--text-muted);">No tracked applications yet.</td></tr>`;
+                return;
+            }
+
+            const statusMap = {
+                pending: 'Pending',
+                testing: 'Testing',
+                approved: 'Approved',
+                ready: 'Ready',
+                deployed: 'Deployed',
+                rejected: 'Rejected'
+            };
+
+            applications.forEach(app => {
+                const row = document.createElement('tr');
+                const statusLabel = statusMap[app.status] || app.status;
+                const riskLabel = app.risk_level ? app.risk_level.charAt(0).toUpperCase() + app.risk_level.slice(1) : 'Unknown';
+                const testsSummary = `${app.tests_passed || 0}/${app.total_tests || 0}`;
+                const updated = app.last_updated ? formatter.format(new Date(app.last_updated)) : '—';
+
+                row.innerHTML = `
+                    <td>${app.application}</td>
+                    <td>${app.latest_component || '—'}</td>
+                    <td><span class="status-tag ${app.status}">${statusLabel}</span></td>
+                    <td><span class="status-tag ${app.risk_level || 'neutral'}">${riskLabel}</span></td>
+                    <td>${testsSummary}</td>
+                    <td>${app.pending_changes || 0}</td>
+                    <td>${updated}</td>
+                `;
+
+                tbody.appendChild(row);
+            });
+        }
+
+        function renderTestingOverview(testing) {
+            const metrics = testing.metrics || {};
+            document.getElementById('testing-total').textContent = metrics.total_tests || 0;
+            document.getElementById('testing-passed').textContent = metrics.tests_passed || 0;
+            document.getElementById('testing-failed').textContent = metrics.tests_failed || 0;
+            document.getElementById('testing-rate').textContent = `${metrics.success_rate || 0}%`;
+
+            const tbody = document.getElementById('testing-table');
+            tbody.innerHTML = '';
+
+            const tests = testing.recent_tests || [];
+            if (!tests.length) {
+                tbody.innerHTML = `<tr><td colspan="6" style="padding:20px;color:var(--text-muted);">No tests have been executed.</td></tr>`;
+            } else {
+                tests.forEach(test => {
+                    const row = document.createElement('tr');
+                    const statusClass = test.passed ? 'approved' : 'rejected';
+                    const statusLabel = test.passed ? 'Passed' : 'Failed';
+                    const timestamp = test.timestamp ? formatter.format(new Date(test.timestamp)) : '—';
+                    row.innerHTML = `
+                        <td>${test.change_id}</td>
+                        <td>${test.application}</td>
+                        <td>${test.component || '—'}</td>
+                        <td><span class="status-tag ${statusClass}">${statusLabel}</span></td>
+                        <td>${test.exit_code}</td>
+                        <td>${timestamp}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            const active = testing.active_changes || [];
+            const activeElement = document.getElementById('testing-active');
+            activeElement.textContent = `${active.length} pending ${active.length === 1 ? 'change' : 'changes'} awaiting validation.`;
+        }
+
+        function renderHistoryTimeline(events) {
+            const container = document.getElementById('history-timeline');
+            container.innerHTML = '';
+
+            if (!events.length) {
+                container.innerHTML = `<li class="timeline-item" style="opacity:0.6;">
+                    <span class="application-meta">—</span>
+                    <div>
+                        <strong>No activity recorded</strong>
+                        <div class="application-meta">Propose a change to populate the timeline.</div>
+                    </div>
+                </li>`;
+                return;
+            }
+
+            const labelMap = {
+                proposed: 'Change Proposed',
+                test: 'Test Run',
+                approved: 'Change Approved',
+                deployed: 'Deployed',
+                rejected: 'Rejected',
+                rolled_back: 'Rolled Back'
+            };
+
+            events.forEach(event => {
+                const item = document.createElement('li');
+                item.className = 'timeline-item';
+                const label = labelMap[event.kind] || event.kind;
+                const timestamp = event.timestamp ? formatter.format(new Date(event.timestamp)) : '—';
+                const description = event.description || 'No additional context';
+                item.innerHTML = `
+                    <time class="application-meta">${timestamp}</time>
+                    <div>
+                        <strong>${label}</strong>
+                        <div class="application-meta">${event.application || 'Unknown app'} • ${event.change_id}</div>
+                        <div class="application-meta">${description}</div>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function renderAnalyticsOverview(analytics) {
+            const totals = analytics.totals || {};
+            const tracked = analytics.applications_tracked || 0;
+
+            document.getElementById('analytics-total').textContent = totals.total_changes || 0;
+            document.getElementById('analytics-total-desc').textContent = `${tracked} ${tracked === 1 ? 'application' : 'applications'} tracked`;
+            document.getElementById('analytics-approval-rate').textContent = `${analytics.approval_rate || 0}%`;
+            document.getElementById('analytics-deployment-rate').textContent = `${analytics.deployment_rate || 0}%`;
+
+            const testsPerChange = typeof analytics.avg_tests_per_change === 'number' ? analytics.avg_tests_per_change.toFixed(2) : '0.00';
+            document.getElementById('analytics-tests').textContent = testsPerChange;
+
+            const approvalHours = typeof analytics.avg_time_to_approval_hours === 'number' ? analytics.avg_time_to_approval_hours.toFixed(2) : '0.00';
+            document.getElementById('analytics-time').textContent = `${approvalHours}h`;
+
+            const distribution = analytics.risk_distribution || { low: 0, medium: 0, high: 0 };
+            document.getElementById('analytics-risk').textContent = `Risk distribution – Low: ${distribution.low || 0} • Medium: ${distribution.medium || 0} • High: ${distribution.high || 0}`;
+        }
+
+        function renderLLMConfigurations(configs, tests) {
+            const container = document.getElementById('llm-configs');
+            container.innerHTML = '';
+
+            const entries = Object.entries(configs || {});
+            if (!entries.length) {
+                container.innerHTML = `<div class="llm-config-card" style="opacity:0.6;">
+                    <strong>No custom configurations</strong>
+                    <div class="application-meta">Use the API to register providers or load presets.</div>
+                </div>`;
+            } else {
+                entries.forEach(([name, config]) => {
+                    const card = document.createElement('div');
+                    card.className = 'llm-config-card';
+                    card.innerHTML = `
+                        <strong>${name}</strong>
+                        <div class="application-meta">${config.provider || 'Unknown provider'} • Model ${config.model || '—'}</div>
+                        <div class="application-meta">Streaming: ${config.streaming ? 'Enabled' : 'Disabled'} • API Key: ${config.api_key_configured ? 'Configured' : 'Missing'}</div>
+                        <div class="application-meta">Max tokens ${config.max_tokens || 0} • Timeout ${config.timeout || 0}s</div>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+
+            const tbody = document.getElementById('llm-test-table');
+            tbody.innerHTML = '';
+
+            if (!tests.length) {
+                tbody.innerHTML = `<tr><td colspan="5" style="padding:20px;color:var(--text-muted);">No LLM connectivity tests executed.</td></tr>`;
+                return;
+            }
+
+            tests.forEach(test => {
+                const row = document.createElement('tr');
+                const statusClass = test.success ? 'approved' : 'rejected';
+                const statusLabel = test.success ? 'Successful' : 'Failed';
+                const timestamp = test.timestamp ? formatter.format(new Date(test.timestamp)) : '—';
+                const responseMs = typeof test.response_time === 'number' ? Math.round(test.response_time * 1000) : 0;
+                row.innerHTML = `
+                    <td>${test.identifier}</td>
+                    <td><span class="status-tag ${statusClass}">${statusLabel}</span></td>
+                    <td>${responseMs} ms</td>
+                    <td>${timestamp}</td>
+                    <td>${test.error_message ? test.error_message : 'OK'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function renderSettings(status, llmStats) {
+            document.getElementById('settings-system-status').textContent = status.status === 'online' ? 'Online' : 'Offline';
+            document.getElementById('settings-wasm').textContent = status.wasm_enabled ? 'Enabled' : 'Disabled';
+            document.getElementById('settings-llm').textContent = status.llm_configured ? 'Configured' : 'Not configured';
+            document.getElementById('settings-model').textContent = llmStats.llm_model || status.active_llm || '—';
+        }
+
         function renderStatus(status) {
             const indicator = document.getElementById('system-indicator');
             const dotColor = status.status === 'online' ? 'var(--success)' : 'var(--danger)';
@@ -961,12 +1451,18 @@
 
         async function loadDashboard() {
             try {
-                const [statusRes, statsRes, changesRes, pendingRes, logsRes] = await Promise.all([
+                const [statusRes, statsRes, changesRes, pendingRes, logsRes, appsRes, testingRes, historyRes, analyticsRes, llmConfigsRes, llmTestsRes] = await Promise.all([
                     fetch('/api/status'),
                     fetch('/api/statistics'),
                     fetch('/api/changes'),
                     fetch('/api/changes/pending'),
-                    fetch('/api/logs')
+                    fetch('/api/logs'),
+                    fetch('/api/applications/overview'),
+                    fetch('/api/testing/overview'),
+                    fetch('/api/history/timeline'),
+                    fetch('/api/analytics/insights'),
+                    fetch('/api/llm/configs'),
+                    fetch('/api/llm/tests')
                 ]);
 
                 if (!statusRes.ok) throw new Error('Failed to load status');
@@ -976,12 +1472,24 @@
                 const changes = await changesRes.json();
                 const pending = await pendingRes.json();
                 const logs = await logsRes.json();
+                const appOverview = await appsRes.json();
+                const testing = await testingRes.json();
+                const history = await historyRes.json();
+                const analytics = await analyticsRes.json();
+                const llmConfigs = await llmConfigsRes.json();
+                const llmTests = await llmTestsRes.json();
 
                 renderStatus(status);
                 renderStats(stats.changes || {}, stats.llm || {}, new Set(changes.map(c => c.application)).size, pending.length);
                 renderApplications(changes);
+                renderApplicationsTable(appOverview);
+                renderTestingOverview(testing);
+                renderHistoryTimeline(history);
+                renderAnalyticsOverview(analytics);
+                renderLLMConfigurations(llmConfigs, llmTests);
                 renderPending(pending);
                 renderActivity(logs);
+                renderSettings(status, stats.llm || {});
             } catch (error) {
                 console.error('Unable to initialise dashboard', error);
                 const indicator = document.getElementById('system-indicator');
