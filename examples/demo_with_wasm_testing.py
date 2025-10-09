@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from helix.agents.analysis import AnalysisAgent, DependencyInsight
@@ -199,7 +199,7 @@ def process_payment(amount, currency):
     # Policy decision
     decision = policy_engine.evaluate_candidate(
         candidate_version="3.11",
-        release_date=datetime.utcnow(),
+        release_date=datetime.now(timezone.utc),
         risk_score=0.02,
         pending_upgrades=1,
     )
@@ -247,7 +247,7 @@ def process_payment(amount, currency):
                         component="payment_processor",
                         from_version="1.0",
                         to_version="1.1",
-                        timestamp=datetime.utcnow(),
+                        timestamp=datetime.now(timezone.utc),
                         status="success",
                     )
                 )

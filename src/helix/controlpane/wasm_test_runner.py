@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -88,7 +88,7 @@ class WasmTestRunner:
             test_run = TestRun(
                 test_id=test_id,
                 code_version=code_version,
-                timestamp=datetime.utcnow(),
+                timestamp=datetime.now(timezone.utc),
                 result=result,
                 status=status,
             )
@@ -109,7 +109,7 @@ class WasmTestRunner:
             test_run = TestRun(
                 test_id=test_id,
                 code_version=code_version,
-                timestamp=datetime.utcnow(),
+                timestamp=datetime.now(timezone.utc),
                 result=result,
                 status='error',
             )
@@ -150,7 +150,7 @@ class CodeChangeTracker:
             original_code=original_code,
             modified_code=modified_code,
             reason=reason,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             approval_status='pending',
             test_runs=[],
         )
@@ -196,7 +196,7 @@ class CodeChangeTracker:
 
         change.approval_status = 'approved'
         change.approved_by = approved_by
-        change.approved_at = datetime.utcnow()
+        change.approved_at = datetime.now(timezone.utc)
 
         return change
 
