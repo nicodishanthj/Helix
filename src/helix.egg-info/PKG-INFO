@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: helix
+Version: 0.1.0
+Summary: Streamlined evergreen maintenance agents
+Requires-Python: >=3.10
+Provides-Extra: dev
+Requires-Dist: pytest>=7.0.0; extra == "dev"
+Provides-Extra: wasm
+Requires-Dist: wasmtime>=14.0.0; extra == "wasm"

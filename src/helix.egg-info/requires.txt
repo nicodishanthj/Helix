@@ -1,0 +1,6 @@
+
+[dev]
+pytest>=7.0.0
+
+[wasm]
+wasmtime>=14.0.0

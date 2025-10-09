@@ -3,7 +3,7 @@ wasmtime>=14.0.0
 
 # Development dependencies
 pytest>=7.0.0
-
+setuptools==68.2.2
 # Optional dependencies for enhanced features
 # Uncomment if using specific orchestration frameworks
 # langgraph>=0.1.0

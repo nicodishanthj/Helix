@@ -1,0 +1,2 @@
+[console_scripts]
+helix-demo = helix.main:run_demo
