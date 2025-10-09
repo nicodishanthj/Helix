@@ -1,13 +1,16 @@
 """Flask web application for Helix UI."""
 
-from flask import Flask, render_template, jsonify, request, send_from_directory
-from flask_cors import CORS
-from pathlib import Path
 import logging
+from pathlib import Path
+from uuid import uuid4
 
-from helix.controlpane.enhanced_ui_state import EnhancedControlPaneUIState
-from helix.controlpane.llm_ui_state import LLMEnabledUIState
+from flask import Flask, jsonify, render_template, request
+from flask_cors import CORS
+from werkzeug.utils import secure_filename
+
 from helix.agents.continuous_test_agent import ContinuousTestAgent, ContinuousTestConfig
+from helix.controlpane.llm_ui_state import LLMEnabledUIState
+from helix.controlpane.ui_state import UploadSource, UploadSourceType
 from helix.data.change_history import ChangeHistoryDatabase
 from helix.utils.logging import configure_logging
 
@@ -59,11 +62,14 @@ def index():
 @app.route('/api/status')
 def status():
     """Get system status."""
+    active_config = getattr(ui_state.llm_config_manager, '_active_config', None)
+
     return jsonify({
         'status': 'online',
         'wasm_enabled': test_agent is not None,
         'llm_configured': ui_state.get_active_llm_config().is_configured(),
         'active_llm': ui_state.get_active_llm_config().model,
+        'active_llm_config': active_config,
     })
 
 
@@ -278,8 +284,12 @@ def retest_change(change_id):
 
 @app.route('/api/llm/configs', methods=['GET'])
 def get_llm_configs():
-    """Get all LLM configurations."""
-    return jsonify(ui_state.list_llm_configs())
+    """Get all LLM configurations and identify the active one."""
+
+    return jsonify({
+        'active': getattr(ui_state.llm_config_manager, '_active_config', None),
+        'configs': ui_state.list_llm_configs(),
+    })
 
 
 @app.route('/api/llm/tests', methods=['GET'])
@@ -291,13 +301,14 @@ def get_llm_tests():
 @app.route('/api/llm/configure', methods=['POST'])
 def configure_llm():
     """Configure LLM provider."""
-    data = request.json
+    data = request.get_json(silent=True) or {}
 
     try:
         config = ui_state.configure_llm_provider(
             provider=data['provider'],
             api_key=data['api_key'],
             model=data.get('model'),
+            endpoint=data.get('endpoint'),
             config_name=data.get('config_name', 'user_config'),
         )
 
@@ -315,7 +326,7 @@ def configure_llm():
 @app.route('/api/llm/test', methods=['POST'])
 def test_llm():
     """Test LLM connection."""
-    data = request.json
+    data = request.get_json(silent=True) or {}
     config_name = data.get('config_name')
 
     try:
@@ -346,6 +357,105 @@ def get_logs():
         }
         for log in logs[-50:]  # Last 50 logs
     ])
+
+
+@app.route('/api/llm/activate', methods=['POST'])
+def activate_llm_configuration():
+    """Activate a saved LLM configuration."""
+
+    data = request.get_json(silent=True) or {}
+    config_name = data.get('config_name')
+
+    if not config_name:
+        return jsonify({'error': 'config_name is required'}), 400
+
+    try:
+        ui_state.set_active_llm_config(config_name)
+        return jsonify({'success': True, 'active_config': config_name})
+    except Exception as exc:  # pylint: disable=broad-except
+        logger.error("Error activating LLM config %s: %s", config_name, exc)
+        return jsonify({'error': str(exc)}), 400
+
+
+@app.route('/api/projects/upload', methods=['POST'])
+def upload_project():
+    """Handle project archive uploads for code conversion."""
+
+    if 'project' not in request.files:
+        return jsonify({'error': 'No project file provided'}), 400
+
+    project_file = request.files['project']
+    if project_file.filename == '':
+        return jsonify({'error': 'Empty filename provided'}), 400
+
+    filename = secure_filename(project_file.filename) or 'project-archive'
+    identifier = f"upload-{uuid4().hex}"
+    upload_dir = Path('uploads')
+    upload_dir.mkdir(parents=True, exist_ok=True)
+
+    started = False
+
+    try:
+        data = project_file.read()
+        total_bytes = len(data)
+        destination = upload_dir / f"{identifier}-{filename}"
+
+        ui_state.start_upload(
+            identifier,
+            source=UploadSource(
+                kind=UploadSourceType.ARCHIVE,
+                location=str(destination),
+                display_name=filename,
+            ),
+            bytes_total=total_bytes or None,
+        )
+        started = True
+
+        if total_bytes:
+            ui_state.update_upload(identifier, bytes_uploaded=total_bytes)
+
+        destination.write_bytes(data)
+        ui_state.complete_upload(identifier, message='Upload completed successfully')
+        ui_state.append_log(
+            'info',
+            f'Project uploaded: {filename}',
+            context=f'upload_id={identifier}',
+        )
+
+        return jsonify({
+            'success': True,
+            'upload_id': identifier,
+            'filename': filename,
+            'bytes': total_bytes,
+        })
+
+    except Exception as exc:  # pylint: disable=broad-except
+        if started:
+            ui_state.fail_upload(identifier, message=str(exc))
+        logger.error("Upload failed for %s: %s", filename, exc)
+        ui_state.append_log('error', f'Upload failed for {filename}', context=str(exc))
+        return jsonify({'error': f'Upload failed: {exc}'}), 500
+
+
+@app.route('/api/uploads', methods=['GET'])
+def list_uploads():
+    """Return current project upload sessions for the UI."""
+
+    uploads = [
+        {
+            'upload_id': session.identifier,
+            'display_name': session.source.display_name or session.source.location,
+            'status': session.status,
+            'bytes_uploaded': session.bytes_uploaded,
+            'bytes_total': session.bytes_total,
+            'progress': session.progress,
+            'message': session.message,
+        }
+        for session in ui_state.uploads()
+    ]
+
+    uploads.sort(key=lambda item: item['upload_id'], reverse=True)
+    return jsonify(uploads)
 
 
 if __name__ == '__main__':
