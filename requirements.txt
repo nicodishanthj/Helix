@@ -1,0 +1,16 @@
+# Core dependencies
+wasmtime>=14.0.0
+
+# Development dependencies
+pytest>=7.0.0
+
+# Optional dependencies for enhanced features
+# Uncomment if using specific orchestration frameworks
+# langgraph>=0.1.0
+# crewai>=0.1.0
+
+# For potential future integrations mentioned in architecture
+# rabbitmq>=0.2.0
+# redis>=5.0.0
+# psycopg2-binary>=2.9.0
+# pinecone-client>=2.0.0

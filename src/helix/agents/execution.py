@@ -14,12 +14,7 @@ class TestResult:
 
 
 class ExecutionAgent:
-    """Simulates applying changes and validating results.
-
-    The agent only activates when the orchestrator dispatches a task whose
-    payload declares ``type="execute"``.  It reports test outcomes but never
-    reacts directly to UI approval events or dashboard interactions.
-    """
+    """Simulates applying changes and validating results."""
 
     name = "execution"
 
@@ -39,6 +34,6 @@ class ExecutionAgent:
         return self._result(task.identifier, status, messages)
 
     def _result(self, task_id: str, status: str, messages: List[str]):
-        from helix.controlpane.orchestrator import TaskResult
+        from helix.control_plane.orchestrator import TaskResult
 
         return TaskResult(task_id, status, messages)

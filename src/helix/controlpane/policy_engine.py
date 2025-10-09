@@ -37,13 +37,7 @@ class PolicyDecision:
 
 
 class PolicyEngine:
-    """Evaluates upgrade opportunities against policy definitions.
-
-    Approval checks are deliberately side-effect free: calling
-    :meth:`evaluate_candidate` only computes a :class:`PolicyDecision` and
-    records explanatory reasons.  It does *not* trigger WebAssembly execution,
-    orchestrator activity, or any code modification.
-    """
+    """Evaluates upgrade opportunities against policy definitions."""
 
     def __init__(
         self,
