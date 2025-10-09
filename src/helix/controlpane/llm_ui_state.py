@@ -300,6 +300,262 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
         return sum(r.response_time for r in results) / len(results)
 
     # ===================================================================
+    # Dashboard aggregation helpers
+    # ===================================================================
+
+    def get_application_overview(self) -> List[Dict]:
+        """Summarise upgrade posture for every tracked application."""
+
+        grouped: Dict[str, List] = {}
+        for entry in self.history_db._entries.values():
+            grouped.setdefault(entry.application, []).append(entry)
+
+        overview: List[Dict] = []
+
+        for application, entries in grouped.items():
+            entries.sort(key=lambda item: item.proposed_at, reverse=True)
+            latest = entries[0]
+
+            pending = sum(1 for e in entries if e.approval_status == 'pending')
+            approved = sum(1 for e in entries if e.approval_status == 'approved')
+            rejected = sum(1 for e in entries if e.approval_status == 'rejected')
+
+            total_tests = sum(e.total_tests_run for e in entries)
+            passed_tests = sum(e.tests_passed for e in entries)
+            failed_tests = sum(e.tests_failed for e in entries)
+
+            pass_rate = 0.0
+            if total_tests:
+                pass_rate = (passed_tests / total_tests) * 100.0
+
+            risk_level = self._classify_risk(pass_rate)
+            status = self._determine_application_status(latest)
+
+            overview.append({
+                'application': application,
+                'latest_change_id': latest.change_id,
+                'latest_component': latest.component,
+                'status': status,
+                'pending_changes': pending,
+                'approved_changes': approved,
+                'rejected_changes': rejected,
+                'total_changes': len(entries),
+                'total_tests': total_tests,
+                'tests_passed': passed_tests,
+                'tests_failed': failed_tests,
+                'pass_rate': round(pass_rate, 1),
+                'risk_level': risk_level,
+                'last_updated': latest.proposed_at.isoformat(),
+                'is_safe_to_deploy': latest.is_safe_to_deploy,
+            })
+
+        return sorted(overview, key=lambda item: item['application'])
+
+    def get_testing_overview(self, *, limit: int = 10) -> Dict:
+        """Return aggregated test metrics and recent executions."""
+
+        all_entries = list(self.history_db._entries.values())
+        total_tests = sum(e.total_tests_run for e in all_entries)
+        passed_tests = sum(e.tests_passed for e in all_entries)
+        failed_tests = sum(e.tests_failed for e in all_entries)
+
+        success_rate = 0.0
+        if total_tests:
+            success_rate = (passed_tests / total_tests) * 100.0
+
+        tests = []
+        for entry in all_entries:
+            for snapshot in entry.test_results:
+                tests.append({
+                    'change_id': entry.change_id,
+                    'application': entry.application,
+                    'component': entry.component,
+                    'test_id': snapshot.test_id,
+                    'timestamp': snapshot.timestamp.isoformat(),
+                    'passed': snapshot.passed,
+                    'exit_code': snapshot.exit_code,
+                })
+
+        tests.sort(key=lambda item: item['timestamp'], reverse=True)
+
+        active = [
+            entry.change_id
+            for entry in all_entries
+            if entry.approval_status == 'pending'
+        ]
+
+        return {
+            'metrics': {
+                'total_tests': total_tests,
+                'tests_passed': passed_tests,
+                'tests_failed': failed_tests,
+                'success_rate': round(success_rate, 1),
+            },
+            'recent_tests': tests[:limit],
+            'active_changes': active,
+        }
+
+    def get_change_timeline(self, *, limit: int = 20) -> List[Dict]:
+        """Generate a chronological timeline for dashboard history."""
+
+        events: List[Dict] = []
+
+        for entry in self.history_db._entries.values():
+            events.append({
+                'kind': 'proposed',
+                'change_id': entry.change_id,
+                'application': entry.application,
+                'timestamp': entry.proposed_at.isoformat(),
+                'description': entry.reason,
+                'status': entry.approval_status,
+            })
+
+            for snapshot in entry.test_results:
+                events.append({
+                    'kind': 'test',
+                    'change_id': entry.change_id,
+                    'application': entry.application,
+                    'timestamp': snapshot.timestamp.isoformat(),
+                    'description': f"Test {snapshot.test_id} {'passed' if snapshot.passed else 'failed'}",
+                    'status': 'passed' if snapshot.passed else 'failed',
+                })
+
+            if entry.approved_at:
+                events.append({
+                    'kind': 'approved',
+                    'change_id': entry.change_id,
+                    'application': entry.application,
+                    'timestamp': entry.approved_at.isoformat(),
+                    'description': f"Approved by {entry.approved_by or 'system'}",
+                    'status': 'approved',
+                })
+
+            if entry.deployed_at:
+                events.append({
+                    'kind': 'deployed',
+                    'change_id': entry.change_id,
+                    'application': entry.application,
+                    'timestamp': entry.deployed_at.isoformat(),
+                    'description': 'Change deployed to production',
+                    'status': 'deployed',
+                })
+
+            if entry.rolled_back_at:
+                events.append({
+                    'kind': 'rolled_back',
+                    'change_id': entry.change_id,
+                    'application': entry.application,
+                    'timestamp': entry.rolled_back_at.isoformat(),
+                    'description': entry.rollback_reason or 'Rolled back',
+                    'status': 'rolled_back',
+                })
+
+            if entry.approval_status == 'rejected':
+                events.append({
+                    'kind': 'rejected',
+                    'change_id': entry.change_id,
+                    'application': entry.application,
+                    'timestamp': entry.proposed_at.isoformat(),
+                    'description': entry.reason,
+                    'status': 'rejected',
+                })
+
+        events.sort(key=lambda item: item['timestamp'], reverse=True)
+        return events[:limit]
+
+    def get_analytics_overview(self) -> Dict:
+        """Provide aggregate analytics for dashboard visualisations."""
+
+        stats = self.get_statistics()
+        all_entries = list(self.history_db._entries.values())
+
+        total_changes = stats.get('total_changes', 0)
+        approved = stats.get('approved', 0)
+        deployed = stats.get('deployed', 0)
+
+        approval_rate = (approved / total_changes * 100.0) if total_changes else 0.0
+        deployment_rate = (deployed / approved * 100.0) if approved else 0.0
+        avg_tests_per_change = (
+            stats.get('total_tests_run', 0) / total_changes
+            if total_changes
+            else 0.0
+        )
+
+        approval_durations = [
+            (entry.approved_at - entry.proposed_at).total_seconds()
+            for entry in all_entries
+            if entry.approved_at and entry.proposed_at
+        ]
+
+        avg_time_to_approval = 0.0
+        if approval_durations:
+            avg_time_to_approval = (
+                sum(approval_durations) / len(approval_durations) / 3600.0
+            )
+
+        applications_tracked = len({entry.application for entry in all_entries})
+
+        risk_distribution = {
+            'low': 0,
+            'medium': 0,
+            'high': 0,
+        }
+
+        for summary in self.get_application_overview():
+            risk_distribution[summary['risk_level']] += 1
+
+        return {
+            'totals': stats,
+            'applications_tracked': applications_tracked,
+            'approval_rate': round(approval_rate, 1),
+            'deployment_rate': round(deployment_rate, 1),
+            'avg_tests_per_change': round(avg_tests_per_change, 2),
+            'avg_time_to_approval_hours': round(avg_time_to_approval, 2),
+            'risk_distribution': risk_distribution,
+        }
+
+    def get_llm_test_history(self) -> List[Dict]:
+        """Return recorded LLM connectivity tests for the UI."""
+
+        history: List[Dict] = []
+
+        for identifier, result in self._llm_test_results.items():
+            history.append({
+                'identifier': identifier,
+                'timestamp': result.timestamp.isoformat(),
+                'success': result.success,
+                'response_time': result.response_time,
+                'error_message': result.error_message,
+            })
+
+        history.sort(key=lambda item: item['timestamp'], reverse=True)
+        return history
+
+    def _classify_risk(self, pass_rate: float) -> str:
+        """Translate pass-rate percentage into a semantic risk band."""
+
+        if pass_rate >= 90.0:
+            return 'low'
+        if pass_rate >= 60.0:
+            return 'medium'
+        return 'high'
+
+    def _determine_application_status(self, entry) -> str:
+        """Determine the high-level status for an application."""
+
+        if entry.deployed:
+            return 'deployed'
+        if entry.is_safe_to_deploy:
+            return 'ready'
+        if entry.approval_status == 'approved':
+            return 'approved'
+        if entry.approval_status == 'rejected':
+            return 'rejected'
+        if entry.total_tests_run > 0:
+            return 'testing'
+        return 'pending'
+
+    # ===================================================================
     # Preset Configurations
     # ===================================================================
 

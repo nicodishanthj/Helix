@@ -79,6 +79,30 @@ def statistics():
     })
 
 
+@app.route('/api/applications/overview')
+def applications_overview():
+    """Detailed application inventory for Applications tab."""
+    return jsonify(ui_state.get_application_overview())
+
+
+@app.route('/api/testing/overview')
+def testing_overview():
+    """Testing metrics and recent executions."""
+    return jsonify(ui_state.get_testing_overview())
+
+
+@app.route('/api/history/timeline')
+def history_timeline():
+    """Timeline of recent change events."""
+    return jsonify(ui_state.get_change_timeline())
+
+
+@app.route('/api/analytics/insights')
+def analytics_insights():
+    """Aggregated analytics for Analytics tab."""
+    return jsonify(ui_state.get_analytics_overview())
+
+
 @app.route('/api/changes', methods=['GET'])
 def get_changes():
     """Get all changes."""
@@ -256,6 +280,12 @@ def retest_change(change_id):
 def get_llm_configs():
     """Get all LLM configurations."""
     return jsonify(ui_state.list_llm_configs())
+
+
+@app.route('/api/llm/tests', methods=['GET'])
+def get_llm_tests():
+    """Return recorded LLM connection tests."""
+    return jsonify(ui_state.get_llm_test_history())
 
 
 @app.route('/api/llm/configure', methods=['POST'])
