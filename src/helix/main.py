@@ -8,8 +8,8 @@ from helix.agents.analysis import AnalysisAgent, DependencyInsight
 from helix.agents.discovery import DiscoveryAgent, RepositoryState
 from helix.agents.execution import ExecutionAgent, TestResult
 from helix.config.policy import DEFAULT_RISK_POLICY, DEFAULT_UPGRADE_POLICY
-from helix.control_plane.orchestrator import Orchestrator, TaskResult, UpgradeTask
-from helix.control_plane.policy_engine import PolicyEngine
+from helix.controlpane.orchestrator import Orchestrator, TaskResult, UpgradeTask
+from helix.controlpane.policy_engine import PolicyEngine
 from helix.data.history import UpgradeEvent, UpgradeHistory
 from helix.data.registry import ApplicationRecord, ApplicationRegistry
 from helix.utils.logging import configure_logging
