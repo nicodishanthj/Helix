@@ -1,1504 +1,921 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Helix • Evergreen Maintenance Control Center</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Helix Control Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <style>
-        :root {
-            color-scheme: dark;
-            --bg: #0f172a;
-            --bg-soft: #111b32;
-            --bg-card: #15213c;
-            --bg-card-hover: #1b2b4d;
-            --accent: #6366f1;
-            --accent-soft: rgba(99, 102, 241, 0.14);
-            --accent-strong: #8b5cf6;
-            --success: #22c55e;
-            --warning: #f59e0b;
-            --danger: #f87171;
-            --text-primary: #f8fafc;
-            --text-secondary: #cbd5f5;
-            --text-muted: #8ca0d1;
-            --border: rgba(148, 163, 184, 0.18);
-            --sidebar-width: 270px;
-        }
+      :root {
+        color-scheme: dark;
+        --bg: #0b1220;
+        --bg-panel: #111a2f;
+        --bg-surface: #16213b;
+        --border: rgba(148, 163, 184, 0.16);
+        --text-primary: #f8fafc;
+        --text-secondary: #cbd5f5;
+        --text-muted: #94a3b8;
+        --accent: #6366f1;
+        --accent-soft: rgba(99, 102, 241, 0.12);
+        --positive: #34d399;
+        --negative: #f87171;
+        --warning: #facc15;
+      }
 
-        * {
-            box-sizing: border-box;
-        }
+      * {
+        box-sizing: border-box;
+      }
 
-        body {
-            margin: 0;
-            min-height: 100vh;
-            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: radial-gradient(circle at top left, rgba(99, 102, 241, 0.25), transparent 45%),
-                        radial-gradient(circle at 20% 80%, rgba(14, 165, 233, 0.22), transparent 40%),
-                        var(--bg);
-            color: var(--text-primary);
-            display: flex;
-        }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+          sans-serif;
+        background: radial-gradient(circle at top left, rgba(99, 102, 241, 0.25), transparent 45%),
+          radial-gradient(circle at 20% 80%, rgba(14, 165, 233, 0.18), transparent 40%), var(--bg);
+        color: var(--text-primary);
+      }
 
-        .sidebar {
-            width: var(--sidebar-width);
-            background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(15, 23, 42, 0.88) 100%);
-            border-right: 1px solid var(--border);
-            padding: 32px 28px;
-            display: flex;
-            flex-direction: column;
-            gap: 24px;
-            position: sticky;
-            top: 0;
-            height: 100vh;
-        }
+      .app-shell {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
 
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 32px;
+        border-bottom: 1px solid var(--border);
+        backdrop-filter: blur(12px);
+        background: rgba(11, 18, 32, 0.8);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
 
-        .brand-logo {
-            width: 42px;
-            height: 42px;
-            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-            border-radius: 14px;
-            display: grid;
-            place-items: center;
-            font-weight: 800;
-            letter-spacing: -0.05em;
-        }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
 
-        .brand h1 {
-            margin: 0;
-            font-size: 1.25rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
+      .brand-badge {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(140deg, #6366f1, #8b5cf6);
+        border-radius: 14px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 1.35rem;
+        letter-spacing: -0.02em;
+      }
+
+      .status-row {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        font-size: 0.95rem;
+      }
+
+      .status-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        background: rgba(15, 23, 42, 0.6);
+      }
+
+      .status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+
+      .status-dot.online {
+        background: var(--positive);
+        box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.18);
+      }
+
+      .status-dot.offline {
+        background: var(--negative);
+        box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.18);
+      }
+
+      main {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        min-height: 0;
+      }
+
+      nav {
+        border-right: 1px solid var(--border);
+        padding: 28px 24px;
+        background: rgba(15, 23, 42, 0.72);
+        backdrop-filter: blur(18px);
+      }
+
+      .nav-group {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .nav-button {
+        appearance: none;
+        border: none;
+        background: transparent;
+        color: var(--text-secondary);
+        font-weight: 500;
+        text-align: left;
+        padding: 12px 14px;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .nav-button.active,
+      .nav-button:hover {
+        background: var(--accent-soft);
+        color: var(--text-primary);
+      }
+
+      .content-area {
+        padding: 32px;
+        overflow-y: auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .page-header h2 {
+        margin: 0;
+        font-size: 1.5rem;
+      }
+
+      .muted {
+        color: var(--text-muted);
+        font-size: 0.95rem;
+      }
+
+      .grid {
+        display: grid;
+        gap: 20px;
+      }
+
+      .grid.columns-2 {
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      }
+
+      .card {
+        background: linear-gradient(160deg, rgba(22, 33, 59, 0.95), rgba(17, 26, 47, 0.92));
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .card h3 {
+        margin: 0;
+        font-size: 1.15rem;
+      }
+
+      .card p {
+        margin: 0;
+        color: var(--text-muted);
+        line-height: 1.5;
+        font-size: 0.95rem;
+      }
+
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.14);
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .tag.success {
+        background: rgba(52, 211, 153, 0.16);
+        color: var(--positive);
+      }
+
+      .tag.danger {
+        background: rgba(248, 113, 113, 0.16);
+        color: var(--negative);
+      }
+
+      .tag.pending {
+        background: rgba(250, 204, 21, 0.16);
+        color: var(--warning);
+      }
+
+      .card-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      button.primary {
+        background: var(--accent);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s ease;
+      }
+
+      button.primary:disabled {
+        background: rgba(99, 102, 241, 0.4);
+        cursor: not-allowed;
+      }
+
+      button.primary:hover:not(:disabled) {
+        background: #4f46e5;
+      }
+
+      button.secondary {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: border 0.2s ease, color 0.2s ease;
+      }
+
+      button.secondary:hover {
+        border-color: rgba(148, 163, 184, 0.38);
+        color: var(--text-primary);
+      }
+
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+
+      input,
+      textarea,
+      select {
+        background: rgba(15, 23, 42, 0.6);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        color: var(--text-primary);
+        font-size: 0.95rem;
+        font-family: inherit;
+        resize: vertical;
+      }
+
+      textarea {
+        min-height: 120px;
+      }
+
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .log-entry {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.6);
+        border: 1px solid rgba(148, 163, 184, 0.08);
+        font-size: 0.9rem;
+      }
+
+      .log-entry span {
+        color: var(--text-muted);
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        padding: 16px 20px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 18px 48px rgba(15, 23, 42, 0.45);
+        max-width: 320px;
+      }
+
+      @media (max-width: 1024px) {
+        main {
+          grid-template-columns: 1fr;
         }
 
         nav {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
+          display: flex;
+          overflow-x: auto;
+          gap: 12px;
+          border-right: none;
         }
 
-        nav span {
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--text-muted);
-            margin-bottom: 4px;
+        .nav-group {
+          flex-direction: row;
+          gap: 12px;
         }
 
-        .nav-link {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 12px 14px;
-            border-radius: 12px;
-            color: var(--text-secondary);
-            text-decoration: none;
-            font-weight: 500;
-            transition: background 0.25s ease, color 0.25s ease;
+        .nav-button {
+          white-space: nowrap;
         }
+      }
 
-        .nav-link.active,
-        .nav-link:hover {
-            background: var(--accent-soft);
-            color: var(--text-primary);
-        }
-
-        .nav-badge {
-            margin-left: auto;
-            background: rgba(99, 102, 241, 0.2);
-            color: var(--accent);
-            border-radius: 999px;
-            padding: 4px 10px;
-            font-size: 0.7rem;
-        }
-
-        .sidebar-footer {
-            margin-top: auto;
-            padding-top: 24px;
-            border-top: 1px solid var(--border);
-            font-size: 0.85rem;
-            color: var(--text-muted);
-        }
-
-        .main-area {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            backdrop-filter: blur(10px);
-        }
-
+      @media (max-width: 720px) {
         header {
-            padding: 28px 42px;
-            display: flex;
-            align-items: center;
-            gap: 24px;
-            border-bottom: 1px solid var(--border);
-            background: rgba(15, 23, 42, 0.78);
-            position: sticky;
-            top: 0;
-            z-index: 2;
+          flex-direction: column;
+          gap: 18px;
+          align-items: flex-start;
         }
 
-        header h2 {
-            margin: 0;
-            font-size: 1.8rem;
-            letter-spacing: -0.03em;
+        .status-row {
+          flex-wrap: wrap;
         }
-
-        .search {
-            flex: 1;
-            max-width: 420px;
-            position: relative;
-        }
-
-        .search input {
-            width: 100%;
-            padding: 12px 16px 12px 42px;
-            border-radius: 14px;
-            border: 1px solid transparent;
-            background: rgba(15, 23, 42, 0.6);
-            color: var(--text-primary);
-            outline: none;
-            transition: border 0.2s ease, background 0.2s ease;
-        }
-
-        .search input:focus {
-            border-color: rgba(99, 102, 241, 0.6);
-            background: rgba(15, 23, 42, 0.8);
-        }
-
-        .search svg {
-            position: absolute;
-            top: 50%;
-            left: 16px;
-            transform: translateY(-50%);
-            width: 18px;
-            height: 18px;
-            stroke: var(--text-muted);
-        }
-
-        .profile {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .profile .status-pill {
-            background: rgba(34, 197, 94, 0.15);
-            color: var(--success);
-            padding: 8px 14px;
-            border-radius: 999px;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
-
-        .profile-avatar {
-            width: 42px;
-            height: 42px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, rgba(99, 102, 241, 0.4), rgba(15, 118, 110, 0.4));
-            display: grid;
-            place-items: center;
-            font-weight: 600;
-        }
-
-        .content {
-            padding: 32px 42px 56px;
-            display: flex;
-            flex-direction: column;
-            gap: 28px;
-        }
-
-        .metrics-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 20px;
-        }
-
-        .metric-card {
-            position: relative;
-            background: var(--bg-card);
-            border: 1px solid transparent;
-            border-radius: 18px;
-            padding: 22px;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            transition: transform 0.25s ease, border 0.25s ease, background 0.25s ease;
-        }
-
-        .metric-card::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            border-radius: 18px;
-            padding: 1px;
-            background: linear-gradient(135deg, rgba(99, 102, 241, 0.7), rgba(56, 189, 248, 0.3));
-            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-            -webkit-mask-composite: xor;
-            mask-composite: exclude;
-            opacity: 0;
-            transition: opacity 0.25s ease;
-        }
-
-        .metric-card:hover {
-            transform: translateY(-4px);
-            background: var(--bg-card-hover);
-        }
-
-        .metric-card:hover::after {
-            opacity: 1;
-        }
-
-        .metric-card span {
-            color: var(--text-muted);
-            font-size: 0.85rem;
-        }
-
-        .metric-value {
-            font-size: 2rem;
-            font-weight: 700;
-            letter-spacing: -0.03em;
-        }
-
-        .metric-trend {
-            font-size: 0.85rem;
-            font-weight: 500;
-        }
-
-        .metric-trend.positive {
-            color: var(--success);
-        }
-
-        .metric-trend.negative {
-            color: var(--danger);
-        }
-
-        .dual-panel {
-            display: grid;
-            grid-template-columns: 1.2fr 1fr;
-            gap: 24px;
-        }
-
-        .panel {
-            background: rgba(15, 23, 42, 0.55);
-            border: 1px solid var(--border);
-            border-radius: 22px;
-            padding: 26px;
-            display: flex;
-            flex-direction: column;
-            gap: 24px;
-        }
-
-        .panel h3 {
-            margin: 0;
-            font-size: 1.1rem;
-            letter-spacing: -0.02em;
-        }
-
-        .quick-actions {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 16px;
-        }
-
-        .quick-action {
-            background: linear-gradient(135deg, rgba(99, 102, 241, 0.18), rgba(56, 189, 248, 0.18));
-            border: 1px solid rgba(99, 102, 241, 0.25);
-            border-radius: 16px;
-            padding: 18px 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            cursor: pointer;
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
-        }
-
-        .quick-action:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 14px 35px rgba(99, 102, 241, 0.22);
-        }
-
-        .quick-action strong {
-            font-size: 1rem;
-        }
-
-        .section-title {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-
-        .section-title span {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-        }
-
-        .pill {
-            padding: 6px 12px;
-            border-radius: 999px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-        }
-
-        .pill.success { background: rgba(34, 197, 94, 0.16); color: var(--success); }
-        .pill.warning { background: rgba(245, 158, 11, 0.16); color: var(--warning); }
-        .pill.danger { background: rgba(248, 113, 113, 0.16); color: var(--danger); }
-        .pill.neutral { background: rgba(148, 163, 184, 0.16); color: var(--text-secondary); }
-
-        .applications-list {
-            display: grid;
-            gap: 14px;
-        }
-
-        .application-card {
-            display: grid;
-            grid-template-columns: 1.1fr 0.9fr 0.8fr 0.8fr 80px;
-            align-items: center;
-            padding: 18px 20px;
-            border-radius: 16px;
-            border: 1px solid rgba(148, 163, 184, 0.08);
-            background: rgba(15, 23, 42, 0.42);
-            transition: transform 0.2s ease, border 0.2s ease;
-        }
-
-        .application-card:hover {
-            transform: translateY(-2px);
-            border-color: rgba(99, 102, 241, 0.25);
-        }
-
-        .application-card strong {
-            font-size: 1rem;
-            font-weight: 600;
-        }
-
-        .application-meta {
-            color: var(--text-muted);
-            font-size: 0.8rem;
-        }
-
-        .application-status {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .status-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-        }
-
-        .status-dot.analyzing { background: var(--warning); }
-        .status-dot.ready { background: var(--accent); }
-        .status-dot.testing { background: #38bdf8; }
-        .status-dot.deployed { background: var(--success); }
-
-        .recent-activity {
-            display: grid;
-            gap: 12px;
-        }
-
-        .activity-item {
-            display: flex;
-            gap: 12px;
-            padding: 16px 18px;
-            border-radius: 14px;
-            background: rgba(15, 23, 42, 0.42);
-            border: 1px solid rgba(148, 163, 184, 0.08);
-        }
-
-        .activity-item time {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            width: 120px;
-        }
-
-        .activity-item .message {
-            font-size: 0.95rem;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        thead th {
-            text-align: left;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--text-muted);
-            padding-bottom: 12px;
-        }
-
-        tbody tr {
-            background: rgba(15, 23, 42, 0.42);
-            border: 1px solid rgba(148, 163, 184, 0.08);
-            border-radius: 14px;
-        }
-
-        tbody tr:not(:last-child) {
-            margin-bottom: 10px;
-        }
-
-        tbody td {
-            padding: 14px 16px;
-            font-size: 0.92rem;
-            color: var(--text-secondary);
-        }
-
-        .system-status-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 16px;
-        }
-
-        .status-card {
-            background: rgba(15, 23, 42, 0.42);
-            border-radius: 16px;
-            border: 1px solid rgba(148, 163, 184, 0.1);
-            padding: 18px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .status-card strong {
-            font-size: 0.95rem;
-        }
-
-        .status-card span {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-        }
-
-        .status-indicator {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 0.78rem;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            font-weight: 600;
-        }
-
-        .status-indicator .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-        }
-
-        .table-wrapper {
-            overflow: hidden;
-            border-radius: 16px;
-            border: 1px solid rgba(148, 163, 184, 0.08);
-        }
-
-        .table-wrapper table {
-            min-width: 100%;
-        }
-
-        .stat-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 16px;
-        }
-
-        .stat-card {
-            background: rgba(15, 23, 42, 0.55);
-            border: 1px solid rgba(148, 163, 184, 0.12);
-            border-radius: 16px;
-            padding: 18px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .stat-card span {
-            color: var(--text-muted);
-            font-size: 0.8rem;
-        }
-
-        .stat-card strong {
-            font-size: 1.2rem;
-            font-weight: 600;
-        }
-
-        .status-tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 10px;
-            border-radius: 999px;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-        }
-
-        .status-tag.low { background: rgba(34, 197, 94, 0.16); color: var(--success); }
-        .status-tag.medium { background: rgba(245, 158, 11, 0.16); color: var(--warning); }
-        .status-tag.high { background: rgba(248, 113, 113, 0.16); color: var(--danger); }
-        .status-tag.pending { background: rgba(99, 102, 241, 0.16); color: var(--accent); }
-        .status-tag.testing { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
-        .status-tag.approved { background: rgba(34, 197, 94, 0.16); color: var(--success); }
-        .status-tag.ready { background: rgba(34, 197, 94, 0.16); color: var(--success); }
-        .status-tag.rejected { background: rgba(248, 113, 113, 0.16); color: var(--danger); }
-        .status-tag.deployed { background: rgba(16, 185, 129, 0.16); color: #10b981; }
-        .status-tag.neutral { background: rgba(148, 163, 184, 0.16); color: var(--text-secondary); }
-
-        .timeline {
-            display: grid;
-            gap: 12px;
-            margin: 0;
-            padding: 0;
-            list-style: none;
-        }
-
-        .timeline-item {
-            display: grid;
-            grid-template-columns: 120px 1fr;
-            gap: 16px;
-            padding: 16px 18px;
-            border-radius: 14px;
-            border: 1px solid rgba(148, 163, 184, 0.08);
-            background: rgba(15, 23, 42, 0.42);
-        }
-
-        .timeline-item strong {
-            font-size: 0.95rem;
-        }
-
-        .analytics-grid {
-            display: grid;
-            gap: 18px;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        }
-
-        .llm-configs {
-            display: grid;
-            gap: 12px;
-        }
-
-        .llm-config-card {
-            padding: 16px 18px;
-            border-radius: 14px;
-            border: 1px solid rgba(148, 163, 184, 0.1);
-            background: rgba(15, 23, 42, 0.5);
-        }
-
-        .settings-grid {
-            display: grid;
-            gap: 12px;
-        }
-
-        .settings-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 14px 18px;
-            border-radius: 12px;
-            border: 1px solid rgba(148, 163, 184, 0.08);
-            background: rgba(15, 23, 42, 0.42);
-        }
-
-        @media (max-width: 1200px) {
-            body {
-                flex-direction: column;
-            }
-            .sidebar {
-                position: relative;
-                width: 100%;
-                height: auto;
-                flex-direction: row;
-                flex-wrap: wrap;
-                gap: 16px;
-            }
-            .sidebar nav {
-                flex-direction: row;
-                flex-wrap: wrap;
-            }
-            .sidebar-footer {
-                width: 100%;
-            }
-            header {
-                padding: 24px;
-            }
-            .content {
-                padding: 24px;
-            }
-            .dual-panel {
-                grid-template-columns: 1fr;
-            }
-            .application-card {
-                grid-template-columns: repeat(2, 1fr);
-                row-gap: 12px;
-            }
-            .application-card > :nth-child(3),
-            .application-card > :nth-child(4),
-            .application-card > :nth-child(5) {
-                justify-self: flex-start;
-            }
-        }
-
-        @media (max-width: 768px) {
-            header {
-                flex-direction: column;
-                align-items: flex-start;
-            }
-            .profile {
-                align-self: stretch;
-                justify-content: space-between;
-                width: 100%;
-            }
-            .search {
-                width: 100%;
-                max-width: none;
-            }
-            .metrics-grid {
-                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            }
-        }
+      }
     </style>
-</head>
-<body>
-    <aside class="sidebar">
-        <div class="brand">
-            <div class="brand-logo">HX</div>
-            <div>
-                <h1>Helix</h1>
-                <span style="font-size:0.8rem;color:var(--text-muted);">Evergreen Maintenance Platform</span>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="module">
+      import React, { useEffect, useMemo, useState } from 'https://esm.sh/react@18.2.0';
+      import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
+
+      const API = {
+        status: () => fetch('/api/status').then((r) => r.json()),
+        logs: () => fetch('/api/logs').then((r) => r.json()),
+        apps: () => fetch('/api/apps').then((r) => r.json()),
+        approvals: () => fetch('/api/approvals').then((r) => r.json()),
+        llmConfig: () => fetch('/api/llm/config').then((r) => r.json()),
+        saveLlmConfig: (body) =>
+          fetch('/api/llm/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          }).then((r) => r.json()),
+        testLlm: (body) =>
+          fetch('/api/llm/test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          }).then((r) => r.json()),
+        registerApp: (body) =>
+          fetch('/api/apps', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          }).then((r) => r.json()),
+        analyzeApp: (id) =>
+          fetch(`/api/apps/${id}/analyze`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+          }).then((r) => r.json()),
+        reviewChange: (id, action, body) =>
+          fetch(`/api/approvals/${id}/${action}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body ?? {}),
+          }).then((r) => r.json()),
+      };
+
+      const StatusBadge = ({ label, online }) => (
+        <span className="status-indicator">
+          <span className={`status-dot ${online ? 'online' : 'offline'}`}></span>
+          <span>{label}</span>
+        </span>
+      );
+
+      const TabButton = ({ name, active, count, onClick }) => (
+        <button className={`nav-button ${active ? 'active' : ''}`} onClick={onClick}>
+          <span>{name}</span>
+          {typeof count === 'number' && count > 0 ? <span className="tag pending">{count}</span> : null}
+        </button>
+      );
+
+      const Toast = ({ message, onClose }) => {
+        useEffect(() => {
+          const id = setTimeout(onClose, 3500);
+          return () => clearTimeout(id);
+        }, [onClose]);
+
+        return (
+          <div className="toast">
+            <strong style={{ display: 'block', marginBottom: '6px' }}>Update</strong>
+            <span className="muted">{message}</span>
+          </div>
+        );
+      };
+
+      const Dashboard = ({ apps, logs, onAnalyze, analyzingDisabled }) => (
+        <div className="grid" style={{ gap: '24px' }}>
+          <section className="grid columns-2">
+            {apps.map((app) => (
+              <article key={app.id} className="card">
+                <div style={{ display: 'flex', justify-content: 'space-between', alignItems: 'flex-start' }}>
+                  <div>
+                    <h3>{app.name}</h3>
+                    <p>{app.description || 'No description provided.'}</p>
+                  </div>
+                  <span className="tag">#{app.id}</span>
+                </div>
+                <div className="list">
+                  <span className="muted">Repository: {app.repository}</span>
+                  <span className="muted">
+                    Last analysis: {app.last_analysis ? new Date(app.last_analysis).toLocaleString() : 'Never'}
+                  </span>
+                  <span className="muted">Status: {app.status}</span>
+                </div>
+                <div className="card-footer">
+                  <button
+                    className="primary"
+                    onClick={() => onAnalyze(app.id)}
+                    disabled={analyzingDisabled}
+                  >
+                    Analyze
+                  </button>
+                  {analyzingDisabled ? (
+                    <span className="muted" style={{ fontSize: '0.85rem' }}>
+                      Configure and test the LLM to run analysis.
+                    </span>
+                  ) : null}
+                </div>
+              </article>
+            ))}
+          </section>
+          <section className="card">
+            <h3>Activity log</h3>
+            <div className="list">
+              {logs.length === 0 ? (
+                <span className="muted">No activity yet.</span>
+              ) : (
+                logs.map((entry) => (
+                  <div key={entry.id} className="log-entry">
+                    <div>
+                      <strong>{entry.message}</strong>
+                      {entry.context && Object.keys(entry.context).length ? (
+                        <div className="muted">
+                          {Object.entries(entry.context)
+                            .map(([key, value]) => `${key}: ${value}`)
+                            .join(' • ')}
+                        </div>
+                      ) : null}
+                    </div>
+                    <span>{new Date(entry.timestamp).toLocaleTimeString()}</span>
+                  </div>
+                ))
+              )}
             </div>
+          </section>
         </div>
-        <nav>
-            <span>Navigation</span>
-            <a class="nav-link active" href="#overview">Dashboard Overview</a>
-            <a class="nav-link" href="#applications">Applications</a>
-            <a class="nav-link" href="#approvals">Approvals <span class="nav-badge" id="pending-badge">0</span></a>
-            <a class="nav-link" href="#testing">Testing</a>
-            <a class="nav-link" href="#history">History</a>
-            <a class="nav-link" href="#analytics">Analytics</a>
-            <a class="nav-link" href="#llm-section">LLM Config</a>
-            <a class="nav-link" href="#settings">Settings</a>
-        </nav>
-        <div class="sidebar-footer">
-            <div class="status-indicator" id="system-indicator">
-                <span class="dot" style="background: var(--warning);"></span>
-                Checking...
-            </div>
-            <div style="margin-top:8px;font-size:0.78rem;">
-                WebAssembly runtime provides sandboxed execution for regression testing directly in the browser.
-            </div>
+      );
+
+      const UploadProject = ({ onSubmit, loading }) => {
+        const initial = useMemo(
+          () => ({ name: '', repository: '', description: '' }),
+          []
+        );
+        const [form, setForm] = useState(initial);
+
+        const handleChange = (event) => {
+          const { name, value } = event.target;
+          setForm((prev) => ({ ...prev, [name]: value }));
+        };
+
+        const handleSubmit = async (event) => {
+          event.preventDefault();
+          await onSubmit(form);
+          setForm(initial);
+        };
+
+        return (
+          <article className="card" style={{ maxWidth: '560px' }}>
+            <h3>Register a Python application</h3>
+            <form onSubmit={handleSubmit}>
+              <label>
+                Application name
+                <input
+                  name="name"
+                  value={form.name}
+                  onChange={handleChange}
+                  placeholder="Pulse Monitor"
+                  required
+                />
+              </label>
+              <label>
+                Repository URL
+                <input
+                  name="repository"
+                  value={form.repository}
+                  onChange={handleChange}
+                  placeholder="git@example.com:team/project.git"
+                  required
+                />
+              </label>
+              <label>
+                Description
+                <textarea
+                  name="description"
+                  value={form.description}
+                  onChange={handleChange}
+                  placeholder="Briefly describe the service."
+                ></textarea>
+              </label>
+              <div style={{ display: 'flex', gap: '12px' }}>
+                <button className="primary" type="submit" disabled={loading}>
+                  {loading ? 'Saving…' : 'Register project'}
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setForm(initial)}
+                  disabled={loading}
+                >
+                  Reset
+                </button>
+              </div>
+            </form>
+          </article>
+        );
+      };
+
+      const Approvals = ({ changes, onDecision }) => (
+        <div className="grid columns-2">
+          {changes.length === 0 ? (
+            <span className="muted">No changes pending review.</span>
+          ) : (
+            changes.map((change) => (
+              <article key={change.id} className="card">
+                <div style={{ display: 'flex', justify-content: 'space-between', alignItems: 'flex-start' }}>
+                  <div>
+                    <h3>{change.title}</h3>
+                    <p>{change.summary}</p>
+                  </div>
+                  <span className={`tag ${change.status === 'pending' ? 'pending' : change.status === 'approved' ? 'success' : 'danger'}`}>
+                    {change.status}
+                  </span>
+                </div>
+                <pre
+                  style={{
+                    background: 'rgba(15, 23, 42, 0.6)',
+                    border: '1px solid rgba(148, 163, 184, 0.12)',
+                    borderRadius: '12px',
+                    padding: '14px',
+                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+                    fontSize: '0.85rem',
+                    margin: 0,
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  {change.diff_preview}
+                </pre>
+                <div className="card-footer">
+                  {change.status === 'pending' ? (
+                    <>
+                      <button className="secondary" onClick={() => onDecision(change.id, 'reject')}>
+                        Reject
+                      </button>
+                      <button className="primary" onClick={() => onDecision(change.id, 'approve')}>
+                        Approve
+                      </button>
+                    </>
+                  ) : (
+                    <span className="muted">
+                      Reviewed {change.reviewed_at ? new Date(change.reviewed_at).toLocaleString() : ''}
+                    </span>
+                  )}
+                </div>
+              </article>
+            ))
+          )}
         </div>
-    </aside>
+      );
 
-    <div class="main-area">
-        <header>
-            <div>
-                <h2>Dashboard Overview</h2>
-                <div style="color:var(--text-muted);font-size:0.9rem;">Monitor every Python upgrade stream across your organization.</div>
-            </div>
-            <div class="search">
-                <svg fill="none" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="m21 21-3.8-3.8m1.1-5.3a6.4 6.4 0 1 1-12.9 0 6.4 6.4 0 0 1 12.9 0z" />
-                </svg>
-                <input type="search" placeholder="Search applications, components, or changes" aria-label="Search">
-            </div>
-            <div class="profile">
-                <div class="status-pill" id="wasm-status">WASM Pending</div>
-                <div class="profile-avatar">AD</div>
-            </div>
-        </header>
+      const LlmConfig = ({ config, onSave, onTest, busy }) => {
+        const [form, setForm] = useState({ provider: 'Claude', api_key: '', model: '' });
 
-        <main class="content">
-            <section class="metrics-grid" id="overview">
-                <article class="metric-card">
-                    <span>Total Applications</span>
-                    <div class="metric-value" data-stat="applications">0</div>
-                    <div class="metric-trend neutral" data-stat-trend="applications">Awaiting data</div>
-                </article>
-                <article class="metric-card">
-                    <span>Pending Approvals</span>
-                    <div class="metric-value" data-stat="approvals">0</div>
-                    <div class="metric-trend warning">Requires review</div>
-                </article>
-                <article class="metric-card">
-                    <span>Upgrades This Cycle</span>
-                    <div class="metric-value" data-stat="upgrades">0</div>
-                    <div class="metric-trend positive" data-stat-trend="upgrades">Automated by Helix</div>
-                </article>
-                <article class="metric-card">
-                    <span>Avg. Test Pass Rate</span>
-                    <div class="metric-value" data-stat="pass-rate">0%</div>
-                    <div class="metric-trend" data-stat-trend="pass-rate">Testing not started</div>
-                </article>
-            </section>
-
-            <section class="panel" id="quick-actions">
-                <div class="section-title">
-                    <h3>Quick Actions</h3>
-                    <span>Launch high-impact operations</span>
-                </div>
-                <div class="quick-actions">
-                    <div class="quick-action">
-                        <strong>Discover New Apps</strong>
-                        <span>Scan repositories and auto-register Python services.</span>
-                    </div>
-                    <div class="quick-action">
-                        <strong>Run Analysis</strong>
-                        <span>Use LLM-assisted heuristics to size upgrade complexity.</span>
-                    </div>
-                    <div class="quick-action">
-                        <strong>Upload Project</strong>
-                        <span>Drop in a project archive to run WASM-based smoke tests.</span>
-                    </div>
-                </div>
-            </section>
-
-            <section class="dual-panel" id="applications-overview">
-                <div class="panel">
-                    <div class="section-title">
-                        <h3>Active Applications</h3>
-                        <span id="active-apps-count">0 active streams</span>
-                    </div>
-                    <div class="applications-list" id="applications-list">
-                        <div class="application-card" style="opacity:0.6;">
-                            <div>
-                                <strong>No applications yet</strong>
-                                <div class="application-meta">Register a repository to start tracking upgrades.</div>
-                            </div>
-                            <div class="application-meta">–</div>
-                            <div class="application-status">
-                                <span class="status-dot analyzing"></span>
-                                <span>Idle</span>
-                            </div>
-                            <div class="pill neutral">0% Tests</div>
-                            <div class="application-meta">–</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="panel" id="recent-activity">
-                    <div class="section-title">
-                        <h3>Recent Activity</h3>
-                        <span id="activity-span">Awaiting events</span>
-                    </div>
-                    <div class="recent-activity" id="activity-list">
-                        <div class="activity-item" style="opacity:0.6;">
-                            <time>—</time>
-                            <div>
-                                <div class="message">No activity yet. Deploy agents or trigger analyses to populate this stream.</div>
-                                <div class="application-meta">Helix event bus</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="panel" id="applications">
-                <div class="section-title">
-                    <h3>Applications Inventory</h3>
-                    <span>Detailed upgrade posture</span>
-                </div>
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Application</th>
-                                <th>Component</th>
-                                <th>Status</th>
-                                <th>Risk</th>
-                                <th>Tests</th>
-                                <th>Pending</th>
-                                <th>Last Updated</th>
-                            </tr>
-                        </thead>
-                        <tbody id="applications-table">
-                            <tr>
-                                <td colspan="7" style="padding:20px;color:var(--text-muted);">No tracked applications yet.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <section class="dual-panel" id="approvals">
-                <div class="panel">
-                    <div class="section-title">
-                        <h3>Pending Approvals</h3>
-                        <span>Review and promote changes</span>
-                    </div>
-                    <div class="table-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Change ID</th>
-                                    <th>Application</th>
-                                    <th>Component</th>
-                                    <th>Reason</th>
-                                    <th>Tests</th>
-                                </tr>
-                            </thead>
-                            <tbody id="pending-table">
-                                <tr>
-                                    <td colspan="5" style="padding:20px;color:var(--text-muted);">Everything is up to date.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-                <div class="panel" id="llm">
-                    <div class="section-title">
-                        <h3>LLM + Testing Posture</h3>
-                        <span>Cross-environment diagnostics</span>
-                    </div>
-                    <div class="system-status-grid">
-                        <div class="status-card">
-                            <span>LLM Provider</span>
-                            <strong id="llm-provider">—</strong>
-                            <span id="llm-model">Model: —</span>
-                        </div>
-                        <div class="status-card">
-                            <span>LLM Health</span>
-                            <strong id="llm-health">No tests executed</strong>
-                            <span id="llm-tests">0 successful • 0 failed</span>
-                        </div>
-                        <div class="status-card">
-                            <span>WASM Test Agent</span>
-                            <strong id="wasm-health">Offline</strong>
-                            <span id="wasm-tests">Sandbox not initialized</span>
-                        </div>
-                        <div class="status-card">
-                            <span>Analytics Coverage</span>
-                            <strong id="analytics-coverage">0 tracked changes</strong>
-                            <span id="analytics-response">Avg response time — ms</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="panel" id="testing">
-                <div class="section-title">
-                    <h3>Testing Insights</h3>
-                    <span>Recent WASM executions</span>
-                </div>
-                <div class="stat-grid">
-                    <div class="stat-card">
-                        <span>Total Tests</span>
-                        <strong id="testing-total">0</strong>
-                        <span>Lifetime executions</span>
-                    </div>
-                    <div class="stat-card">
-                        <span>Passed</span>
-                        <strong id="testing-passed">0</strong>
-                        <span>Successful runs</span>
-                    </div>
-                    <div class="stat-card">
-                        <span>Failed</span>
-                        <strong id="testing-failed">0</strong>
-                        <span>Require investigation</span>
-                    </div>
-                    <div class="stat-card">
-                        <span>Success Rate</span>
-                        <strong id="testing-rate">0%</strong>
-                        <span>Across all changes</span>
-                    </div>
-                </div>
-                <div class="table-wrapper" style="margin-top:18px;">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Change</th>
-                                <th>Application</th>
-                                <th>Component</th>
-                                <th>Result</th>
-                                <th>Exit Code</th>
-                                <th>Timestamp</th>
-                            </tr>
-                        </thead>
-                        <tbody id="testing-table">
-                            <tr>
-                                <td colspan="6" style="padding:20px;color:var(--text-muted);">No tests have been executed.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="application-meta" id="testing-active" style="margin-top:12px;">0 pending changes awaiting validation.</div>
-            </section>
-
-            <section class="panel" id="history">
-                <div class="section-title">
-                    <h3>Change Timeline</h3>
-                    <span>Most recent events across Helix</span>
-                </div>
-                <ul class="timeline" id="history-timeline">
-                    <li class="timeline-item" style="opacity:0.6;">
-                        <span class="application-meta">—</span>
-                        <div>
-                            <strong>No activity recorded</strong>
-                            <div class="application-meta">Propose a change to populate the timeline.</div>
-                        </div>
-                    </li>
-                </ul>
-            </section>
-
-            <section class="panel" id="analytics">
-                <div class="section-title">
-                    <h3>Analytics Overview</h3>
-                    <span>Macro trends across environments</span>
-                </div>
-                <div class="analytics-grid">
-                    <div class="stat-card">
-                        <span>Total Changes</span>
-                        <strong id="analytics-total">0</strong>
-                        <span id="analytics-total-desc">All tracked modifications</span>
-                    </div>
-                    <div class="stat-card">
-                        <span>Approval Rate</span>
-                        <strong id="analytics-approval-rate">0%</strong>
-                        <span id="analytics-approval-desc">Approvals vs submissions</span>
-                    </div>
-                    <div class="stat-card">
-                        <span>Deployment Rate</span>
-                        <strong id="analytics-deployment-rate">0%</strong>
-                        <span id="analytics-deployment-desc">Approved changes promoted</span>
-                    </div>
-                    <div class="stat-card">
-                        <span>Tests / Change</span>
-                        <strong id="analytics-tests">0</strong>
-                        <span>Average coverage per change</span>
-                    </div>
-                    <div class="stat-card">
-                        <span>Avg Time to Approval</span>
-                        <strong id="analytics-time">0h</strong>
-                        <span>Mean hours from proposal</span>
-                    </div>
-                </div>
-                <div class="application-meta" id="analytics-risk" style="margin-top:16px;">Risk distribution unavailable.</div>
-            </section>
-
-            <section class="panel" id="llm-section">
-                <div class="section-title">
-                    <h3>LLM Configuration</h3>
-                    <span>Provider posture and connectivity</span>
-                </div>
-                <div class="llm-configs" id="llm-configs">
-                    <div class="llm-config-card" style="opacity:0.6;">
-                        <strong>No custom configurations</strong>
-                        <div class="application-meta">Use the API to register providers or load presets.</div>
-                    </div>
-                </div>
-                <div class="table-wrapper" style="margin-top:18px;">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Test</th>
-                                <th>Status</th>
-                                <th>Response Time</th>
-                                <th>Timestamp</th>
-                                <th>Details</th>
-                            </tr>
-                        </thead>
-                        <tbody id="llm-test-table">
-                            <tr>
-                                <td colspan="5" style="padding:20px;color:var(--text-muted);">No LLM connectivity tests executed.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <section class="panel" id="settings">
-                <div class="section-title">
-                    <h3>Control Plane Settings</h3>
-                    <span>Operational posture of Helix</span>
-                </div>
-                <div class="settings-grid">
-                    <div class="settings-item">
-                        <span>System Status</span>
-                        <strong id="settings-system-status">Offline</strong>
-                    </div>
-                    <div class="settings-item">
-                        <span>WASM Testing</span>
-                        <strong id="settings-wasm">Disabled</strong>
-                    </div>
-                    <div class="settings-item">
-                        <span>LLM Configuration</span>
-                        <strong id="settings-llm">Not configured</strong>
-                    </div>
-                    <div class="settings-item">
-                        <span>Active Model</span>
-                        <strong id="settings-model">—</strong>
-                    </div>
-                </div>
-            </section>
-        </main>
-    </div>
-
-    <script>
-        const formatter = new Intl.DateTimeFormat(undefined, {
-            hour: '2-digit', minute: '2-digit', second: '2-digit',
-            month: 'short', day: 'numeric'
-        });
-
-        const passRateFormatter = new Intl.NumberFormat(undefined, {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 1
-        });
-
-        function computeApplicationStatus(change) {
-            if (change.is_safe_to_deploy) {
-                return { label: 'Ready', dot: 'ready' };
-            }
-            if (change.approval_status === 'approved') {
-                return { label: 'Approved', dot: 'ready' };
-            }
-            if (change.approval_status === 'pending') {
-                return { label: 'Analyzing', dot: 'analyzing' };
-            }
-            if (change.approval_status === 'rejected') {
-                return { label: 'Needs Attention', dot: 'analyzing' };
-            }
-            return { label: 'Testing', dot: 'testing' };
-        }
-
-        function deriveRiskBadge(rate) {
-            if (rate >= 90) return { label: `${rate}% Tests`, className: 'pill success' };
-            if (rate >= 60) return { label: `${rate}% Tests`, className: 'pill warning' };
-            return { label: `${rate}% Tests`, className: 'pill danger' };
-        }
-
-        function renderApplications(changes) {
-            const container = document.getElementById('applications-list');
-            container.innerHTML = '';
-
-            if (!changes.length) {
-                container.innerHTML = `<div class="application-card" style="opacity:0.6;">
-                    <div>
-                        <strong>No applications yet</strong>
-                        <div class="application-meta">Register a repository to start tracking upgrades.</div>
-                    </div>
-                    <div class="application-meta">–</div>
-                    <div class="application-status">
-                        <span class="status-dot analyzing"></span>
-                        <span>Idle</span>
-                    </div>
-                    <div class="pill neutral">0% Tests</div>
-                    <div class="application-meta">–</div>
-                </div>`;
-                document.getElementById('active-apps-count').textContent = '0 active streams';
-                return;
-            }
-
-            const grouped = new Map();
-            changes.forEach(change => {
-                const existing = grouped.get(change.application) || [];
-                existing.push(change);
-                grouped.set(change.application, existing);
+        useEffect(() => {
+          if (config) {
+            setForm({
+              provider: config.provider ?? 'Claude',
+              api_key: '',
+              model: config.model ?? '',
             });
+          }
+        }, [config]);
 
-            const apps = Array.from(grouped.entries()).map(([application, entries]) => {
-                const sorted = entries.sort((a, b) => new Date(b.proposed_at) - new Date(a.proposed_at));
-                const latest = sorted[0];
-                const passRate = Math.round(latest.test_pass_rate || 0);
-                const badge = deriveRiskBadge(passRate);
-                const status = computeApplicationStatus(latest);
-                const tests = `${latest.tests_passed}/${latest.total_tests_run}`;
-                const component = latest.component || 'Unknown component';
+        const handleChange = (event) => {
+          const { name, value } = event.target;
+          setForm((prev) => ({ ...prev, [name]: value }));
+        };
 
-                return {
-                    application,
-                    component,
-                    passRate,
-                    badge,
-                    status,
-                    tests
-                };
-            });
+        const handleSave = (event) => {
+          event.preventDefault();
+          onSave(form);
+        };
 
-            document.getElementById('active-apps-count').textContent = `${apps.length} active ${apps.length === 1 ? 'stream' : 'streams'}`;
+        const handleTest = (event) => {
+          event.preventDefault();
+          onTest({ api_key: form.api_key });
+        };
 
-            apps.forEach(app => {
-                const card = document.createElement('div');
-                card.className = 'application-card';
-                card.innerHTML = `
-                    <div>
-                        <strong>${app.application}</strong>
-                        <div class="application-meta">${app.component}</div>
-                    </div>
-                    <div class="application-meta">${app.tests} tests</div>
-                    <div class="application-status">
-                        <span class="status-dot ${app.status.dot}"></span>
-                        <span>${app.status.label}</span>
-                    </div>
-                    <div class="${app.badge.className}">${app.badge.label}</div>
-                    <div class="application-meta">Updated ${formatter.format(new Date())}</div>
-                `;
-                container.appendChild(card);
-            });
-        }
+        return (
+          <article className="card" style={{ maxWidth: '540px' }}>
+            <h3>Configure large language model</h3>
+            <form>
+              <label>
+                Provider
+                <select name="provider" value={form.provider} onChange={handleChange}>
+                  <option value="Claude">Claude</option>
+                  <option value="GPT-4">GPT-4</option>
+                  <option value="GPT-4o">GPT-4o</option>
+                  <option value="Ollama">Ollama</option>
+                </select>
+              </label>
+              <label>
+                Model (optional)
+                <input
+                  name="model"
+                  value={form.model}
+                  onChange={handleChange}
+                  placeholder="claude-3-sonnet"
+                />
+              </label>
+              <label>
+                API key
+                <input
+                  name="api_key"
+                  type="password"
+                  value={form.api_key}
+                  onChange={handleChange}
+                  placeholder="Paste your key"
+                  required
+                />
+              </label>
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                <button className="primary" onClick={handleSave} disabled={busy}>
+                  {busy ? 'Saving…' : 'Save configuration'}
+                </button>
+                <button className="secondary" onClick={handleTest} disabled={busy}>
+                  {busy ? 'Testing…' : 'Test connection'}
+                </button>
+              </div>
+              {config ? (
+                <span className="muted">
+                  {config.status_message}
+                  {config.last_tested
+                    ? ` • Last tested ${new Date(config.last_tested).toLocaleTimeString()}`
+                    : ''}
+                </span>
+              ) : null}
+            </form>
+          </article>
+        );
+      };
 
-        function renderPending(pending) {
-            const tbody = document.getElementById('pending-table');
-            tbody.innerHTML = '';
+      const AppShell = () => {
+        const [activeTab, setActiveTab] = useState('Dashboard');
+        const [status, setStatus] = useState({ backend: false, wasm: false, llm: false, llm_provider: 'Claude' });
+        const [apps, setApps] = useState([]);
+        const [approvals, setApprovals] = useState([]);
+        const [logs, setLogs] = useState([]);
+        const [llmConfig, setLlmConfig] = useState(null);
+        const [loading, setLoading] = useState(false);
+        const [toast, setToast] = useState(null);
 
-            if (!pending.length) {
-                tbody.innerHTML = `<tr><td colspan="5" style="padding:20px;color:var(--text-muted);">Everything is up to date.</td></tr>`;
-                return;
+        const refresh = async () => {
+          try {
+            const [statusData, appData, approvalData, logData, llmData] = await Promise.all([
+              API.status(),
+              API.apps(),
+              API.approvals(),
+              API.logs(),
+              API.llmConfig(),
+            ]);
+            setStatus(statusData);
+            setApps(appData);
+            setApprovals(approvalData);
+            setLogs(logData);
+            setLlmConfig(llmData);
+          } catch (error) {
+            console.error(error);
+          }
+        };
+
+        useEffect(() => {
+          refresh();
+          const interval = setInterval(refresh, 10000);
+          return () => clearInterval(interval);
+        }, []);
+
+        const notify = (message) => {
+          setToast(message);
+        };
+
+        const handleRegister = async (form) => {
+          setLoading(true);
+          try {
+            const response = await API.registerApp(form);
+            if (!response.ok) {
+              notify(response.message || 'Unable to register project.');
+              return;
             }
+            notify('Project registered successfully.');
+            await refresh();
+          } finally {
+            setLoading(false);
+          }
+        };
 
-            pending.forEach(item => {
-                const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td>${item.change_id}</td>
-                    <td>${item.application}</td>
-                    <td>${item.component}</td>
-                    <td>${item.reason || 'Pending review'}</td>
-                    <td>${item.tests_passed}/${item.total_tests_run}</td>
-                `;
-                tbody.appendChild(row);
-            });
-        }
+        const handleAnalyze = async (id) => {
+          const result = await API.analyzeApp(id);
+          if (!result.ok) {
+            notify(result.message || 'Failed to queue analysis.');
+            return;
+          }
+          notify('Analysis completed. Review the new change request.');
+          await refresh();
+        };
 
-        function renderActivity(logs) {
-            const container = document.getElementById('activity-list');
-            container.innerHTML = '';
+        const handleDecision = async (id, action) => {
+          const result = await API.reviewChange(id, action);
+          if (!result.ok) {
+            notify(result.message || 'Unable to update change.');
+            return;
+          }
+          notify(`Change ${action}d.`);
+          await refresh();
+        };
 
-            if (!logs.length) {
-                container.innerHTML = `<div class="activity-item" style="opacity:0.6;">
-                    <time>—</time>
-                    <div>
-                        <div class="message">No activity yet. Deploy agents or trigger analyses to populate this stream.</div>
-                        <div class="application-meta">Helix event bus</div>
-                    </div>
-                </div>`;
-                document.getElementById('activity-span').textContent = 'Awaiting events';
-                return;
+        const handleSaveLlm = async (form) => {
+          setLoading(true);
+          try {
+            const response = await API.saveLlmConfig(form);
+            if (!response.ok) {
+              notify(response.message || 'Unable to save configuration.');
+              return;
             }
+            notify('LLM configuration saved.');
+            await refresh();
+          } finally {
+            setLoading(false);
+          }
+        };
 
-            document.getElementById('activity-span').textContent = `${logs.length} recent events`;
-
-            logs.slice(-6).reverse().forEach(log => {
-                const item = document.createElement('div');
-                item.className = 'activity-item';
-                item.innerHTML = `
-                    <time>${formatter.format(new Date(log.timestamp))}</time>
-                    <div>
-                        <div class="message">${log.message}</div>
-                        <div class="application-meta">${log.level.toUpperCase()} · ${log.context || 'Helix Core'}</div>
-                    </div>
-                `;
-                container.appendChild(item);
-            });
-        }
-
-        function renderApplicationsTable(applications) {
-            const tbody = document.getElementById('applications-table');
-            if (!tbody) return;
-
-            tbody.innerHTML = '';
-
-            if (!applications.length) {
-                tbody.innerHTML = `<tr><td colspan="7" style="padding:20px;color:var(--text-muted);">No tracked applications yet.</td></tr>`;
-                return;
+        const handleTestLlm = async ({ api_key }) => {
+          setLoading(true);
+          try {
+            const response = await API.testLlm({ api_key });
+            if (!response.ok) {
+              notify(response.message || 'Test failed.');
+              return;
             }
+            notify(response.message || 'Connection successful.');
+            await refresh();
+          } finally {
+            setLoading(false);
+          }
+        };
 
-            const statusMap = {
-                pending: 'Pending',
-                testing: 'Testing',
-                approved: 'Approved',
-                ready: 'Ready',
-                deployed: 'Deployed',
-                rejected: 'Rejected'
-            };
+        return (
+          <div className="app-shell">
+            <header>
+              <div className="brand">
+                <span className="brand-badge">HX</span>
+                <div>
+                  <h1>Helix Control Center</h1>
+                  <span className="muted">Production-ready automation workflow</span>
+                </div>
+              </div>
+              <div className="status-row">
+                <StatusBadge label="Backend" online={status.backend} />
+                <StatusBadge label="WASM" online={status.wasm} />
+                <StatusBadge label={status.llm ? `${status.llm_provider} connected` : 'LLM offline'} online={status.llm} />
+              </div>
+            </header>
+            <main>
+              <nav>
+                <div className="nav-group">
+                  <TabButton
+                    name="Dashboard"
+                    active={activeTab === 'Dashboard'}
+                    onClick={() => setActiveTab('Dashboard')}
+                  />
+                  <TabButton
+                    name="Upload Project"
+                    active={activeTab === 'Upload Project'}
+                    onClick={() => setActiveTab('Upload Project')}
+                  />
+                  <TabButton
+                    name="Approvals"
+                    active={activeTab === 'Approvals'}
+                    count={approvals.filter((change) => change.status === 'pending').length}
+                    onClick={() => setActiveTab('Approvals')}
+                  />
+                  <TabButton
+                    name="LLM Config"
+                    active={activeTab === 'LLM Config'}
+                    onClick={() => setActiveTab('LLM Config')}
+                  />
+                </div>
+              </nav>
+              <section className="content-area">
+                <div className="page-header">
+                  <div>
+                    <h2>{activeTab}</h2>
+                    <span className="muted">
+                      {activeTab === 'Dashboard'
+                        ? 'Monitor registered applications and review system activity.'
+                        : activeTab === 'Upload Project'
+                        ? 'Register a new Python application to automate reviews.'
+                        : activeTab === 'Approvals'
+                        ? 'Approve or reject AI-generated changes before deployment.'
+                        : 'Connect Helix to your preferred LLM provider.'}
+                    </span>
+                  </div>
+                </div>
 
-            applications.forEach(app => {
-                const row = document.createElement('tr');
-                const statusLabel = statusMap[app.status] || app.status;
-                const riskLabel = app.risk_level ? app.risk_level.charAt(0).toUpperCase() + app.risk_level.slice(1) : 'Unknown';
-                const testsSummary = `${app.tests_passed || 0}/${app.total_tests || 0}`;
-                const updated = app.last_updated ? formatter.format(new Date(app.last_updated)) : '—';
+                {activeTab === 'Dashboard' ? (
+                  <Dashboard
+                    apps={apps}
+                    logs={logs}
+                    onAnalyze={handleAnalyze}
+                    analyzingDisabled={!status.llm}
+                  />
+                ) : null}
 
-                row.innerHTML = `
-                    <td>${app.application}</td>
-                    <td>${app.latest_component || '—'}</td>
-                    <td><span class="status-tag ${app.status}">${statusLabel}</span></td>
-                    <td><span class="status-tag ${app.risk_level || 'neutral'}">${riskLabel}</span></td>
-                    <td>${testsSummary}</td>
-                    <td>${app.pending_changes || 0}</td>
-                    <td>${updated}</td>
-                `;
+                {activeTab === 'Upload Project' ? (
+                  <UploadProject onSubmit={handleRegister} loading={loading} />
+                ) : null}
 
-                tbody.appendChild(row);
-            });
-        }
+                {activeTab === 'Approvals' ? (
+                  <Approvals changes={approvals} onDecision={handleDecision} />
+                ) : null}
 
-        function renderTestingOverview(testing) {
-            const metrics = testing.metrics || {};
-            document.getElementById('testing-total').textContent = metrics.total_tests || 0;
-            document.getElementById('testing-passed').textContent = metrics.tests_passed || 0;
-            document.getElementById('testing-failed').textContent = metrics.tests_failed || 0;
-            document.getElementById('testing-rate').textContent = `${metrics.success_rate || 0}%`;
+                {activeTab === 'LLM Config' ? (
+                  <LlmConfig config={llmConfig} onSave={handleSaveLlm} onTest={handleTestLlm} busy={loading} />
+                ) : null}
+              </section>
+            </main>
+            {toast ? <Toast message={toast} onClose={() => setToast(null)} /> : null}
+          </div>
+        );
+      };
 
-            const tbody = document.getElementById('testing-table');
-            tbody.innerHTML = '';
-
-            const tests = testing.recent_tests || [];
-            if (!tests.length) {
-                tbody.innerHTML = `<tr><td colspan="6" style="padding:20px;color:var(--text-muted);">No tests have been executed.</td></tr>`;
-            } else {
-                tests.forEach(test => {
-                    const row = document.createElement('tr');
-                    const statusClass = test.passed ? 'approved' : 'rejected';
-                    const statusLabel = test.passed ? 'Passed' : 'Failed';
-                    const timestamp = test.timestamp ? formatter.format(new Date(test.timestamp)) : '—';
-                    row.innerHTML = `
-                        <td>${test.change_id}</td>
-                        <td>${test.application}</td>
-                        <td>${test.component || '—'}</td>
-                        <td><span class="status-tag ${statusClass}">${statusLabel}</span></td>
-                        <td>${test.exit_code}</td>
-                        <td>${timestamp}</td>
-                    `;
-                    tbody.appendChild(row);
-                });
-            }
-
-            const active = testing.active_changes || [];
-            const activeElement = document.getElementById('testing-active');
-            activeElement.textContent = `${active.length} pending ${active.length === 1 ? 'change' : 'changes'} awaiting validation.`;
-        }
-
-        function renderHistoryTimeline(events) {
-            const container = document.getElementById('history-timeline');
-            container.innerHTML = '';
-
-            if (!events.length) {
-                container.innerHTML = `<li class="timeline-item" style="opacity:0.6;">
-                    <span class="application-meta">—</span>
-                    <div>
-                        <strong>No activity recorded</strong>
-                        <div class="application-meta">Propose a change to populate the timeline.</div>
-                    </div>
-                </li>`;
-                return;
-            }
-
-            const labelMap = {
-                proposed: 'Change Proposed',
-                test: 'Test Run',
-                approved: 'Change Approved',
-                deployed: 'Deployed',
-                rejected: 'Rejected',
-                rolled_back: 'Rolled Back'
-            };
-
-            events.forEach(event => {
-                const item = document.createElement('li');
-                item.className = 'timeline-item';
-                const label = labelMap[event.kind] || event.kind;
-                const timestamp = event.timestamp ? formatter.format(new Date(event.timestamp)) : '—';
-                const description = event.description || 'No additional context';
-                item.innerHTML = `
-                    <time class="application-meta">${timestamp}</time>
-                    <div>
-                        <strong>${label}</strong>
-                        <div class="application-meta">${event.application || 'Unknown app'} • ${event.change_id}</div>
-                        <div class="application-meta">${description}</div>
-                    </div>
-                `;
-                container.appendChild(item);
-            });
-        }
-
-        function renderAnalyticsOverview(analytics) {
-            const totals = analytics.totals || {};
-            const tracked = analytics.applications_tracked || 0;
-
-            document.getElementById('analytics-total').textContent = totals.total_changes || 0;
-            document.getElementById('analytics-total-desc').textContent = `${tracked} ${tracked === 1 ? 'application' : 'applications'} tracked`;
-            document.getElementById('analytics-approval-rate').textContent = `${analytics.approval_rate || 0}%`;
-            document.getElementById('analytics-deployment-rate').textContent = `${analytics.deployment_rate || 0}%`;
-
-            const testsPerChange = typeof analytics.avg_tests_per_change === 'number' ? analytics.avg_tests_per_change.toFixed(2) : '0.00';
-            document.getElementById('analytics-tests').textContent = testsPerChange;
-
-            const approvalHours = typeof analytics.avg_time_to_approval_hours === 'number' ? analytics.avg_time_to_approval_hours.toFixed(2) : '0.00';
-            document.getElementById('analytics-time').textContent = `${approvalHours}h`;
-
-            const distribution = analytics.risk_distribution || { low: 0, medium: 0, high: 0 };
-            document.getElementById('analytics-risk').textContent = `Risk distribution – Low: ${distribution.low || 0} • Medium: ${distribution.medium || 0} • High: ${distribution.high || 0}`;
-        }
-
-        function renderLLMConfigurations(configs, tests) {
-            const container = document.getElementById('llm-configs');
-            container.innerHTML = '';
-
-            const entries = Object.entries(configs || {});
-            if (!entries.length) {
-                container.innerHTML = `<div class="llm-config-card" style="opacity:0.6;">
-                    <strong>No custom configurations</strong>
-                    <div class="application-meta">Use the API to register providers or load presets.</div>
-                </div>`;
-            } else {
-                entries.forEach(([name, config]) => {
-                    const card = document.createElement('div');
-                    card.className = 'llm-config-card';
-                    card.innerHTML = `
-                        <strong>${name}</strong>
-                        <div class="application-meta">${config.provider || 'Unknown provider'} • Model ${config.model || '—'}</div>
-                        <div class="application-meta">Streaming: ${config.streaming ? 'Enabled' : 'Disabled'} • API Key: ${config.api_key_configured ? 'Configured' : 'Missing'}</div>
-                        <div class="application-meta">Max tokens ${config.max_tokens || 0} • Timeout ${config.timeout || 0}s</div>
-                    `;
-                    container.appendChild(card);
-                });
-            }
-
-            const tbody = document.getElementById('llm-test-table');
-            tbody.innerHTML = '';
-
-            if (!tests.length) {
-                tbody.innerHTML = `<tr><td colspan="5" style="padding:20px;color:var(--text-muted);">No LLM connectivity tests executed.</td></tr>`;
-                return;
-            }
-
-            tests.forEach(test => {
-                const row = document.createElement('tr');
-                const statusClass = test.success ? 'approved' : 'rejected';
-                const statusLabel = test.success ? 'Successful' : 'Failed';
-                const timestamp = test.timestamp ? formatter.format(new Date(test.timestamp)) : '—';
-                const responseMs = typeof test.response_time === 'number' ? Math.round(test.response_time * 1000) : 0;
-                row.innerHTML = `
-                    <td>${test.identifier}</td>
-                    <td><span class="status-tag ${statusClass}">${statusLabel}</span></td>
-                    <td>${responseMs} ms</td>
-                    <td>${timestamp}</td>
-                    <td>${test.error_message ? test.error_message : 'OK'}</td>
-                `;
-                tbody.appendChild(row);
-            });
-        }
-
-        function renderSettings(status, llmStats) {
-            document.getElementById('settings-system-status').textContent = status.status === 'online' ? 'Online' : 'Offline';
-            document.getElementById('settings-wasm').textContent = status.wasm_enabled ? 'Enabled' : 'Disabled';
-            document.getElementById('settings-llm').textContent = status.llm_configured ? 'Configured' : 'Not configured';
-            document.getElementById('settings-model').textContent = llmStats.llm_model || status.active_llm || '—';
-        }
-
-        function renderStatus(status) {
-            const indicator = document.getElementById('system-indicator');
-            const dotColor = status.status === 'online' ? 'var(--success)' : 'var(--danger)';
-            indicator.innerHTML = `<span class="dot" style="background:${dotColor};"></span>${status.status === 'online' ? 'Operational' : 'Offline'}`;
-
-            const wasmStatus = document.getElementById('wasm-status');
-            const wasmHealth = document.getElementById('wasm-health');
-            const wasmTests = document.getElementById('wasm-tests');
-
-            if (status.wasm_enabled) {
-                wasmStatus.textContent = 'WASM Online';
-                wasmStatus.style.background = 'rgba(34, 197, 94, 0.2)';
-                wasmStatus.style.color = 'var(--success)';
-                wasmHealth.textContent = 'Sandboxed testing enabled';
-                wasmTests.textContent = 'Continuous smoke tests will run automatically';
-            } else {
-                wasmStatus.textContent = 'WASM Offline';
-                wasmStatus.style.background = 'rgba(248, 113, 113, 0.2)';
-                wasmStatus.style.color = 'var(--danger)';
-                wasmHealth.textContent = 'WASM agent unavailable';
-                wasmTests.textContent = 'Provide python.wasm to enable browser-native testing';
-            }
-        }
-
-        function renderStats(changesStats, llmStats, changeCount, pendingCount) {
-            const applications = document.querySelector('[data-stat="applications"]');
-            applications.textContent = changeCount;
-            document.querySelector('[data-stat-trend="applications"]').textContent = changeCount ? 'Actively monitored' : 'Awaiting registration';
-
-            const approvals = document.querySelector('[data-stat="approvals"]');
-            approvals.textContent = pendingCount;
-
-            const upgrades = document.querySelector('[data-stat="upgrades"]');
-            upgrades.textContent = changesStats.approved || 0;
-            document.querySelector('[data-stat-trend="upgrades"]').textContent = changesStats.approved ? 'Ready for rollout' : 'No approvals yet';
-
-            const passRate = Math.round(changesStats.overall_test_pass_rate || 0);
-            const passRateElement = document.querySelector('[data-stat="pass-rate"]');
-            passRateElement.textContent = `${passRate}%`;
-            const passTrend = document.querySelector('[data-stat-trend="pass-rate"]');
-            passTrend.textContent = changesStats.total_tests_run ? `${changesStats.total_tests_passed}/${changesStats.total_tests_run} successful` : 'Testing not started';
-
-            document.getElementById('llm-provider').textContent = llmStats.llm_provider || 'Not configured';
-            document.getElementById('llm-model').textContent = `Model: ${llmStats.llm_model || '—'}`;
-            document.getElementById('llm-health').textContent = llmStats.total_analyses ? 'LLM in active use' : 'No analyses requested';
-            document.getElementById('llm-tests').textContent = `${llmStats.successful_tests || 0} successful • ${llmStats.failed_tests || 0} failed`;
-
-            document.getElementById('analytics-coverage').textContent = `${changesStats.total_changes || 0} tracked changes`;
-            document.getElementById('analytics-response').textContent = `Avg response time ${Math.round((llmStats.average_response_time || 0) * 1000)} ms`;
-
-            document.getElementById('pending-badge').textContent = pendingCount;
-        }
-
-        async function loadDashboard() {
-            try {
-                const [statusRes, statsRes, changesRes, pendingRes, logsRes, appsRes, testingRes, historyRes, analyticsRes, llmConfigsRes, llmTestsRes] = await Promise.all([
-                    fetch('/api/status'),
-                    fetch('/api/statistics'),
-                    fetch('/api/changes'),
-                    fetch('/api/changes/pending'),
-                    fetch('/api/logs'),
-                    fetch('/api/applications/overview'),
-                    fetch('/api/testing/overview'),
-                    fetch('/api/history/timeline'),
-                    fetch('/api/analytics/insights'),
-                    fetch('/api/llm/configs'),
-                    fetch('/api/llm/tests')
-                ]);
-
-                if (!statusRes.ok) throw new Error('Failed to load status');
-
-                const status = await statusRes.json();
-                const stats = await statsRes.json();
-                const changes = await changesRes.json();
-                const pending = await pendingRes.json();
-                const logs = await logsRes.json();
-                const appOverview = await appsRes.json();
-                const testing = await testingRes.json();
-                const history = await historyRes.json();
-                const analytics = await analyticsRes.json();
-                const llmConfigs = await llmConfigsRes.json();
-                const llmTests = await llmTestsRes.json();
-
-                renderStatus(status);
-                renderStats(stats.changes || {}, stats.llm || {}, new Set(changes.map(c => c.application)).size, pending.length);
-                renderApplications(changes);
-                renderApplicationsTable(appOverview);
-                renderTestingOverview(testing);
-                renderHistoryTimeline(history);
-                renderAnalyticsOverview(analytics);
-                renderLLMConfigurations(llmConfigs, llmTests);
-                renderPending(pending);
-                renderActivity(logs);
-                renderSettings(status, stats.llm || {});
-            } catch (error) {
-                console.error('Unable to initialise dashboard', error);
-                const indicator = document.getElementById('system-indicator');
-                indicator.innerHTML = `<span class="dot" style="background: var(--danger);"></span>Offline`;
-            }
-        }
-
-        loadDashboard();
-        setInterval(loadDashboard, 30000);
+      createRoot(document.getElementById('root')).render(<AppShell />);
     </script>
-</body>
+  </body>
 </html>

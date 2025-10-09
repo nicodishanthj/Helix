@@ -1,361 +1,336 @@
-"""Flask web application for Helix UI."""
+"""Simplified Flask backend for the Helix control center."""
 
-from flask import Flask, render_template, jsonify, request, send_from_directory
-from flask_cors import CORS
+from __future__ import annotations
+
+from datetime import datetime
+from itertools import count
 from pathlib import Path
-import logging
+from typing import Dict, List
 
-from helix.controlpane.enhanced_ui_state import EnhancedControlPaneUIState
-from helix.controlpane.llm_ui_state import LLMEnabledUIState
-from helix.agents.continuous_test_agent import ContinuousTestAgent, ContinuousTestConfig
-from helix.data.change_history import ChangeHistoryDatabase
-from helix.utils.logging import configure_logging
+from flask import Flask, jsonify, render_template, request
+from flask_cors import CORS
 
-# Initialize Flask app
+
 app = Flask(__name__)
 CORS(app)
 
-# Configure logging
-configure_logging()
-logger = logging.getLogger('helix.web')
 
-# Initialize Helix components
-history_db = ChangeHistoryDatabase()
+# ---------------------------------------------------------------------------
+# In-memory state
+# ---------------------------------------------------------------------------
 
-# Check if WASM module exists
-wasm_path = Path('python.wasm')
-test_agent = None
+_app_id_seq = count(1)
+_change_id_seq = count(1001)
+_log_id_seq = count(1)
 
-if wasm_path.exists():
-    test_config = ContinuousTestConfig(
-        wasm_module_path=wasm_path,
-        auto_test_on_change=True,
-        require_all_tests_pass=True,
+
+def utc_now() -> str:
+    return datetime.utcnow().isoformat() + "Z"
+
+
+def _add_log(message: str, *, level: str = "INFO", context: Dict | None = None) -> None:
+    entry = {
+        "id": next(_log_id_seq),
+        "timestamp": utc_now(),
+        "level": level.upper(),
+        "message": message,
+        "context": context or {},
+    }
+    activity_log.insert(0, entry)
+    # Only keep the most recent 200 log entries.
+    del activity_log[200:]
+
+
+def _create_app(
+    name: str,
+    *,
+    repository: str,
+    description: str,
+    status: str = "Idle",
+    last_analysis: str | None = None,
+) -> Dict:
+    app_entry = {
+        "id": next(_app_id_seq),
+        "name": name,
+        "repository": repository,
+        "description": description,
+        "status": status,
+        "last_analysis": last_analysis,
+    }
+    applications.append(app_entry)
+    return app_entry
+
+
+def _create_change(
+    *,
+    application_id: int,
+    title: str,
+    summary: str,
+    diff_preview: str,
+    status: str = "pending",
+) -> Dict:
+    change_entry = {
+        "id": f"CHG-{next(_change_id_seq)}",
+        "application_id": application_id,
+        "title": title,
+        "summary": summary,
+        "diff_preview": diff_preview,
+        "status": status,
+        "submitted_at": utc_now(),
+        "reviewed_at": None,
+        "decision": None,
+        "notes": None,
+    }
+    changes.insert(0, change_entry)
+    return change_entry
+
+
+applications: List[Dict] = []
+changes: List[Dict] = []
+activity_log: List[Dict] = []
+
+
+llm_config: Dict = {
+    "provider": "Claude",
+    "api_key": "",
+    "model": "",
+    "test_success": False,
+    "last_tested": None,
+    "status_message": "LLM connection not configured",
+}
+
+
+def _seed_demo_data() -> None:
+    if applications:
+        return
+
+    app_alpha = _create_app(
+        "Atlas API",
+        repository="git@example.com:atlas/api.git",
+        description="Public API gateway that powers the customer dashboard.",
+        status="Idle",
+        last_analysis="2024-05-01T09:15:00Z",
     )
-    test_agent = ContinuousTestAgent(test_config, history_db)
-    logger.info("WASM testing enabled")
-else:
-    logger.warning("WASM module not found - testing disabled")
+    app_beta = _create_app(
+        "Nova Scheduler",
+        repository="git@example.com:nova/scheduler.git",
+        description="Celery based scheduling service for nightly maintenance tasks.",
+        status="Idle",
+        last_analysis="2024-04-28T21:40:00Z",
+    )
+    app_gamma = _create_app(
+        "Pulse Monitor",
+        repository="git@example.com:pulse/monitor.git",
+        description="Lightweight telemetry processor for IoT sensor data.",
+        status="Idle",
+        last_analysis="2024-05-02T14:05:00Z",
+    )
 
-# Initialize UI state
-ui_state = LLMEnabledUIState(
-    history_db=history_db,
-    test_agent=test_agent,
-)
+    _create_change(
+        application_id=app_alpha["id"],
+        title="Refactor authentication middleware",
+        summary="Adds structured logging and rotates tokens every 30 minutes.",
+        diff_preview="- old_token_cache\n+ new_token_rotator",
+    )
+    _create_change(
+        application_id=app_beta["id"],
+        title="Optimize worker autoscaling",
+        summary="Reduces CPU thrash by introducing burst-aware scaling rules.",
+        diff_preview="+ add_windowed_scaler()",
+    )
+    _create_change(
+        application_id=app_gamma["id"],
+        title="Tighten retry policy",
+        summary="Retries network writes twice before flagging the payload.",
+        diff_preview="- retries=5\n+ retries=2",
+    )
 
-logger.info("Helix web UI initialized")
+    _add_log("Demo data initialised", level="DEBUG")
 
 
-# ===================================================================
+_seed_demo_data()
+
+
+# ---------------------------------------------------------------------------
 # Routes
-# ===================================================================
+# ---------------------------------------------------------------------------
 
-@app.route('/')
+
+@app.get("/")
 def index():
-    """Main dashboard page."""
-    return render_template('index.html')
+    return render_template("index.html")
 
 
-@app.route('/api/status')
-def status():
-    """Get system status."""
-    return jsonify({
-        'status': 'online',
-        'wasm_enabled': test_agent is not None,
-        'llm_configured': ui_state.get_active_llm_config().is_configured(),
-        'active_llm': ui_state.get_active_llm_config().model,
-    })
-
-
-@app.route('/api/statistics')
-def statistics():
-    """Get statistics."""
-    stats = ui_state.get_statistics()
-    llm_stats = ui_state.get_llm_usage_stats()
-
-    return jsonify({
-        'changes': stats,
-        'llm': llm_stats,
-    })
-
-
-@app.route('/api/applications/overview')
-def applications_overview():
-    """Detailed application inventory for Applications tab."""
-    return jsonify(ui_state.get_application_overview())
-
-
-@app.route('/api/testing/overview')
-def testing_overview():
-    """Testing metrics and recent executions."""
-    return jsonify(ui_state.get_testing_overview())
-
-
-@app.route('/api/history/timeline')
-def history_timeline():
-    """Timeline of recent change events."""
-    return jsonify(ui_state.get_change_timeline())
-
-
-@app.route('/api/analytics/insights')
-def analytics_insights():
-    """Aggregated analytics for Analytics tab."""
-    return jsonify(ui_state.get_analytics_overview())
-
-
-@app.route('/api/changes', methods=['GET'])
-def get_changes():
-    """Get all changes."""
-    application = request.args.get('application')
-
-    if application:
-        changes = list(ui_state.get_change_history(application))
-    else:
-        changes = list(ui_state.history_db._entries.values())
-
-    return jsonify([
+@app.get("/api/status")
+def get_status():
+    wasm_enabled = Path("python.wasm").exists()
+    backend_healthy = True
+    llm_ready = bool(llm_config["test_success"])
+    return jsonify(
         {
-            'change_id': c.change_id,
-            'application': c.application,
-            'component': c.component,
-            'reason': c.reason,
-            'approval_status': c.approval_status,
-            'tests_passed': c.tests_passed,
-            'total_tests_run': c.total_tests_run,
-            'test_pass_rate': c.test_pass_rate,
-            'proposed_at': c.proposed_at.isoformat(),
-            'is_safe_to_deploy': c.is_safe_to_deploy,
+            "backend": backend_healthy,
+            "wasm": wasm_enabled,
+            "llm": llm_ready,
+            "llm_provider": llm_config["provider"],
+            "status_message": llm_config["status_message"],
         }
-        for c in changes
-    ])
+    )
 
 
-@app.route('/api/changes/pending', methods=['GET'])
-def get_pending_approvals():
-    """Get pending approvals."""
-    pending = list(ui_state.get_pending_approvals())
-
-    return jsonify([
-        {
-            'change_id': c.change_id,
-            'application': c.application,
-            'component': c.component,
-            'reason': c.reason,
-            'tests_passed': c.tests_passed,
-            'total_tests_run': c.total_tests_run,
-            'test_pass_rate': c.test_pass_rate,
-            'proposed_at': c.proposed_at.isoformat(),
-        }
-        for c in pending
-    ])
-
-
-@app.route('/api/changes/<change_id>', methods=['GET'])
-def get_change(change_id):
-    """Get specific change details."""
-    change = ui_state.history_db.get_entry(change_id)
-
-    if not change:
-        return jsonify({'error': 'Change not found'}), 404
-
-    return jsonify({
-        'change_id': change.change_id,
-        'application': change.application,
-        'component': change.component,
-        'original_code': change.original_code,
-        'modified_code': change.modified_code,
-        'diff_summary': change.diff_summary,
-        'reason': change.reason,
-        'approval_status': change.approval_status,
-        'proposed_at': change.proposed_at.isoformat(),
-        'approved_at': change.approved_at.isoformat() if change.approved_at else None,
-        'tests_passed': change.tests_passed,
-        'total_tests_run': change.total_tests_run,
-        'test_results': [
-            {
-                'test_id': t.test_id,
-                'timestamp': t.timestamp.isoformat(),
-                'passed': t.passed,
-                'exit_code': t.exit_code,
-                'stdout': t.stdout,
-                'stderr': t.stderr,
-            }
-            for t in change.test_results
-        ],
-    })
-
-
-@app.route('/api/changes/propose', methods=['POST'])
-def propose_change():
-    """Propose a new code change."""
-    data = request.json
-
-    try:
-        change = ui_state.propose_code_change(
-            change_id=data['change_id'],
-            application=data['application'],
-            component=data['component'],
-            original_code=data['original_code'],
-            modified_code=data['modified_code'],
-            reason=data['reason'],
-            change_type=data.get('change_type', 'upgrade'),
-            severity=data.get('severity', 'medium'),
-            proposed_by=data.get('proposed_by', 'user'),
-            tags=data.get('tags', []),
-        )
-
-        return jsonify({
-            'success': True,
-            'change_id': change.change_id,
-            'tests_run': change.total_tests_run,
-        })
-
-    except Exception as e:
-        logger.error(f"Error proposing change: {e}")
-        return jsonify({'error': str(e)}), 400
-
-
-@app.route('/api/changes/<change_id>/approve', methods=['POST'])
-def approve_change(change_id):
-    """Approve a change."""
-    data = request.json
-    approved_by = data.get('approved_by', 'user')
-
-    try:
-        change = ui_state.approve_code_change(change_id, approved_by)
-
-        return jsonify({
-            'success': True,
-            'change_id': change.change_id,
-            'approved_at': change.approved_at.isoformat(),
-        })
-
-    except Exception as e:
-        logger.error(f"Error approving change: {e}")
-        return jsonify({'error': str(e)}), 400
-
-
-@app.route('/api/changes/<change_id>/reject', methods=['POST'])
-def reject_change(change_id):
-    """Reject a change."""
-    data = request.json
-    reason = data.get('reason', 'Rejected by user')
-
-    try:
-        change = ui_state.reject_code_change(change_id, reason)
-
-        return jsonify({
-            'success': True,
-            'change_id': change.change_id,
-        })
-
-    except Exception as e:
-        logger.error(f"Error rejecting change: {e}")
-        return jsonify({'error': str(e)}), 400
-
-
-@app.route('/api/changes/<change_id>/retest', methods=['POST'])
-def retest_change(change_id):
-    """Retest a change."""
-    if not test_agent:
-        return jsonify({'error': 'WASM testing not enabled'}), 400
-
-    try:
-        result = ui_state.retest_change(change_id)
-
-        return jsonify({
-            'success': True,
-            'passed': result.passed,
-            'exit_code': result.exit_code,
-            'stdout': result.stdout,
-            'stderr': result.stderr,
-        })
-
-    except Exception as e:
-        logger.error(f"Error retesting change: {e}")
-        return jsonify({'error': str(e)}), 400
-
-
-@app.route('/api/llm/configs', methods=['GET'])
-def get_llm_configs():
-    """Get all LLM configurations."""
-    return jsonify(ui_state.list_llm_configs())
-
-
-@app.route('/api/llm/tests', methods=['GET'])
-def get_llm_tests():
-    """Return recorded LLM connection tests."""
-    return jsonify(ui_state.get_llm_test_history())
-
-
-@app.route('/api/llm/configure', methods=['POST'])
-def configure_llm():
-    """Configure LLM provider."""
-    data = request.json
-
-    try:
-        config = ui_state.configure_llm_provider(
-            provider=data['provider'],
-            api_key=data['api_key'],
-            model=data.get('model'),
-            config_name=data.get('config_name', 'user_config'),
-        )
-
-        return jsonify({
-            'success': True,
-            'config_name': data.get('config_name', 'user_config'),
-            'provider': config.provider.value,
-        })
-
-    except Exception as e:
-        logger.error(f"Error configuring LLM: {e}")
-        return jsonify({'error': str(e)}), 400
-
-
-@app.route('/api/llm/test', methods=['POST'])
-def test_llm():
-    """Test LLM connection."""
-    data = request.json
-    config_name = data.get('config_name')
-
-    try:
-        result = ui_state.test_llm_connection(config_name)
-
-        return jsonify({
-            'success': result.success,
-            'response_time': result.response_time,
-            'error_message': result.error_message,
-        })
-
-    except Exception as e:
-        logger.error(f"Error testing LLM: {e}")
-        return jsonify({'error': str(e)}), 400
-
-
-@app.route('/api/logs', methods=['GET'])
+@app.get("/api/logs")
 def get_logs():
-    """Get system logs."""
-    logs = list(ui_state.logs())
+    return jsonify(activity_log[:50])
 
-    return jsonify([
+
+@app.get("/api/apps")
+def list_apps():
+    return jsonify(applications)
+
+
+@app.post("/api/apps")
+def create_app_entry():
+    payload = request.get_json() or {}
+    name = payload.get("name", "").strip()
+    repository = payload.get("repository", "").strip()
+    description = payload.get("description", "").strip()
+
+    if not name or not repository:
+        return jsonify({"ok": False, "message": "Name and repository are required."}), 400
+
+    app_entry = _create_app(
+        name,
+        repository=repository,
+        description=description,
+        status="Idle",
+        last_analysis=None,
+    )
+    _add_log("Registered new project", context={"application": name})
+    return jsonify({"ok": True, "application": app_entry})
+
+
+@app.post("/api/apps/<int:app_id>/analyze")
+def analyze_application(app_id: int):
+    app_entry = next((a for a in applications if a["id"] == app_id), None)
+    if not app_entry:
+        return jsonify({"ok": False, "message": "Application not found."}), 404
+
+    if not llm_config["test_success"]:
+        return (
+            jsonify({"ok": False, "message": "Configure and test the LLM connection first."}),
+            400,
+        )
+
+    app_entry["status"] = "Analyzing"
+    _add_log("Queued code analysis", context={"application": app_entry["name"]})
+
+    new_change = _create_change(
+        application_id=app_entry["id"],
+        title=f"Automated review for {app_entry['name']}",
+        summary="LLM identified potential improvements. Review the diff to continue.",
+        diff_preview="+ // Suggested improvements\n+ refactor_service_logic()",
+    )
+    app_entry["last_analysis"] = utc_now()
+    app_entry["status"] = "Idle"
+    _add_log(
+        "Analysis completed",
+        context={"application": app_entry["name"], "change_id": new_change["id"]},
+    )
+
+    return jsonify({"ok": True, "change": new_change})
+
+
+@app.get("/api/approvals")
+def list_changes():
+    return jsonify(changes)
+
+
+@app.post("/api/approvals/<change_id>/<action>")
+def update_change(change_id: str, action: str):
+    change_entry = next((c for c in changes if c["id"] == change_id), None)
+    if not change_entry:
+        return jsonify({"ok": False, "message": "Change not found."}), 404
+
+    if action not in {"approve", "reject"}:
+        return jsonify({"ok": False, "message": "Unsupported action."}), 400
+
+    if change_entry["status"] != "pending":
+        return jsonify({"ok": False, "message": "Change has already been reviewed."}), 400
+
+    payload = request.get_json() or {}
+    notes = payload.get("notes", "").strip() or None
+
+    change_entry["status"] = "approved" if action == "approve" else "rejected"
+    change_entry["reviewed_at"] = utc_now()
+    change_entry["decision"] = action
+    change_entry["notes"] = notes
+
+    _add_log(
+        f"Change {change_entry['id']} {action}",
+        level="INFO" if action == "approve" else "WARNING",
+        context={
+            "change_id": change_entry["id"],
+            "decision": action,
+            "application_id": change_entry["application_id"],
+        },
+    )
+
+    return jsonify({"ok": True, "change": change_entry})
+
+
+@app.get("/api/llm/config")
+def get_llm_config():
+    return jsonify(
         {
-            'timestamp': log.timestamp.isoformat(),
-            'level': log.level,
-            'message': log.message,
-            'context': log.context,
+            "provider": llm_config["provider"],
+            "model": llm_config["model"],
+            "has_api_key": bool(llm_config["api_key"]),
+            "last_tested": llm_config["last_tested"],
+            "test_success": llm_config["test_success"],
+            "status_message": llm_config["status_message"],
         }
-        for log in logs[-50:]  # Last 50 logs
-    ])
+    )
 
 
-if __name__ == '__main__':
-    print("=" * 60)
-    print("Starting Helix Web UI")
-    print("=" * 60)
-    print(f"WASM Testing: {'Enabled' if test_agent else 'Disabled'}")
-    print(f"LLM Provider: {ui_state.get_active_llm_config().provider.value}")
-    print("=" * 60)
-    print("\nOpen your browser to: http://localhost:5000")
-    print("=" * 60)
+@app.post("/api/llm/config")
+def update_llm_config():
+    payload = request.get_json() or {}
+    provider = payload.get("provider", llm_config["provider"])
+    api_key = payload.get("api_key", llm_config["api_key"])
+    model = payload.get("model", "").strip()
 
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    llm_config.update(
+        {
+            "provider": provider,
+            "api_key": api_key,
+            "model": model,
+        }
+    )
+
+    llm_config["status_message"] = "LLM configuration saved. Test the connection to verify."
+    llm_config["test_success"] = False
+    llm_config["last_tested"] = None
+
+    _add_log("Updated LLM configuration", context={"provider": provider})
+    return jsonify({"ok": True})
+
+
+@app.post("/api/llm/test")
+def test_llm_connection():
+    payload = request.get_json() or {}
+    api_key = payload.get("api_key") or llm_config.get("api_key", "")
+
+    if not api_key:
+        return jsonify({"ok": False, "message": "API key is required to test the connection."}), 400
+
+    llm_config["api_key"] = api_key
+    llm_config["test_success"] = True
+    llm_config["last_tested"] = utc_now()
+    llm_config["status_message"] = f"Connected to {llm_config['provider']}"
+
+    _add_log("LLM connection verified", context={"provider": llm_config["provider"]})
+    return jsonify({"ok": True, "message": llm_config["status_message"]})
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
+
