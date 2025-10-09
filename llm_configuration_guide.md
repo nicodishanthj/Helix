@@ -203,11 +203,11 @@ config = ui_state.configure_llm_provider(
     api_key="sk-ant-api03-...",
     model="claude-sonnet-4-5-20250929",
     config_name="production",
-    temperature=0.2,      # Lower = more deterministic
-    max_tokens=8192,      # Maximum response length
-    timeout=60,           # Request timeout in seconds
-    streaming=False,      # Enable streaming responses
-    retries=3,            # Number of retries on failure
+    temperature=0.2,  # Lower = more deterministic
+    max_tokens=8192,  # Maximum response length
+    timeout=60,  # Request timeout in seconds
+    streaming=False,  # Enable streaming responses
+    retries=3,  # Number of retries on failure
     cache_responses=True  # Cache responses for efficiency
 )
 ```
@@ -624,13 +624,13 @@ ui_state.configure_llm_provider(
 result = ui_state.test_llm_connection("production")
 if result.success:
     print(f"✓ Production LLM ready ({result.response_time:.2f}s)")
-    
+
     # Set as active
     ui_state.set_active_llm_config("production")
-    
+
     # Now use Helix with this LLM
     # ... your Helix workflow here ...
-    
+
 else:
     print(f"✗ Production LLM failed, using local")
     ui_state.set_active_llm_config("development")

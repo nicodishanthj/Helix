@@ -97,16 +97,16 @@ from helix.data.change_history import ChangeHistoryDatabase
 history_db = ChangeHistoryDatabase()
 
 test_config = ContinuousTestConfig(
-    wasm_module_path=Path("./python.wasm"),
-    auto_test_on_change=True,
-    require_all_tests_pass=True,
+   wasm_module_path=Path("./python.wasm"),
+   auto_test_on_change=True,
+   require_all_tests_pass=True,
 )
 
 test_agent = ContinuousTestAgent(test_config, history_db)
 
 ui_state = EnhancedControlPaneUIState(
-    test_agent=test_agent,
-    history_db=history_db,
+   test_agent=test_agent,
+   history_db=history_db,
 )
 
 # Propose a code change
@@ -114,13 +114,13 @@ original_code = "def add(a, b): return a + b"
 modified_code = "def add(a, b): return a + b + 1"
 
 change = ui_state.propose_code_change(
-    change_id="change-001",
-    application="myapp",
-    component="math_utils",
-    original_code=original_code,
-    modified_code=modified_code,
-    reason="Fix calculation error",
-    proposed_by="developer",
+   change_id="change-001",
+   application="myapp",
+   component="math_utils",
+   original_code=original_code,
+   modified_code=modified_code,
+   reason="Fix calculation error",
+   proposed_by="developer",
 )
 
 # Automatic testing happens here
@@ -130,26 +130,26 @@ print(f"Tests passed: {change.tests_passed}")
 # Review pending changes
 pending = list(ui_state.get_pending_approvals())
 for entry in pending:
-    print(f"{entry.change_id}: {entry.reason}")
-    print(f"  Pass rate: {entry.test_pass_rate:.1f}%")
+   print(f"{entry.change_id}: {entry.reason}")
+   print(f"  Pass rate: {entry.test_pass_rate:.1f}%")
 
 # Approve change (after validation)
 if change.tests_passed > 0:
-    approved = ui_state.approve_code_change(
-        "change-001",
-        approved_by="team_lead",
-    )
-    print(f"Approved at: {approved.approved_at}")
+   approved = ui_state.approve_code_change(
+      "change-001",
+      approved_by="team_lead",
+   )
+   print(f"Approved at: {approved.approved_at}")
 
 # Deploy when safe
 if approved.is_safe_to_deploy:
-    deployed = ui_state.deploy_change("change-001")
-    print(f"Deployed at: {deployed.deployed_at}")
+   deployed = ui_state.deploy_change("change-001")
+   print(f"Deployed at: {deployed.deployed_at}")
 
 # Rollback if needed
 ui_state.rollback_change(
-    "change-001",
-    reason="Performance regression detected",
+   "change-001",
+   reason="Performance regression detected",
 )
 ```
 
@@ -305,17 +305,17 @@ from helix.controlpane.orchestrator import Orchestrator
 
 # Add test agent to orchestrator
 orchestrator = Orchestrator([
-    discovery_agent,
-    analysis_agent,
-    execution_agent,
-    test_agent,  # Add here
+   discovery_agent,
+   analysis_agent,
+   execution_agent,
+   test_agent,  # Add here
 ])
 
 # Schedule test task
 task = UpgradeTask(
-    "test-1",
-    "myapp",
-    {"type": "continuous_test", "change_id": "change-001"},
+   "test-1",
+   "myapp",
+   {"type": "continuous_test", "change_id": "change-001"},
 )
 
 result = orchestrator.schedule(task)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone  # Add timezone import
 
 from helix.agents.analysis import AnalysisAgent, DependencyInsight
 from helix.agents.discovery import DiscoveryAgent, RepositoryState
@@ -75,7 +75,7 @@ def run_demo() -> None:
 
     decision = policy_engine.evaluate_candidate(
         candidate_version="3.11",
-        release_date=datetime.utcnow(),
+        release_date=datetime.now(timezone.utc),  # Changed from datetime.utcnow()
         risk_score=0.02,
         pending_upgrades=1,
     )
@@ -87,7 +87,7 @@ def run_demo() -> None:
             component="python",
             from_version="3.10",
             to_version="3.11",
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),  # Changed from datetime.utcnow()
             status="success",
         )
     )
