@@ -891,16 +891,23 @@
           version: '',
           api_key: '',
         });
+        const lastConfigSignature = useRef(null);
 
         useEffect(() => {
-          if (config) {
-            setForm({
-              litellm_endpoint: config.litellm_endpoint ?? '',
-              model: config.model ?? '',
-              version: config.version ?? '',
-              api_key: '',
-            });
+          const nextForm = {
+            litellm_endpoint: config?.litellm_endpoint ?? '',
+            model: config?.model ?? '',
+            version: config?.version ?? '',
+            api_key: '',
+          };
+
+          const signature = JSON.stringify(nextForm);
+          if (lastConfigSignature.current === signature) {
+            return;
           }
+
+          lastConfigSignature.current = signature;
+          setForm(nextForm);
         }, [config]);
 
         const handleChange = (event) => {
