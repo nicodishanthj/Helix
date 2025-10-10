@@ -91,12 +91,14 @@ activity_log: List[Dict] = []
 
 
 llm_config: Dict = {
-    "provider": "Claude",
+    "provider": "LiteLLM",
+    "litellm_endpoint": "",
     "api_key": "",
     "model": "",
+    "version": "",
     "test_success": False,
     "last_tested": None,
-    "status_message": "LLM connection not configured",
+    "status_message": "LiteLLM connection not configured",
 }
 
 
@@ -171,7 +173,8 @@ def get_status():
             "backend": backend_healthy,
             "wasm": wasm_enabled,
             "llm": llm_ready,
-            "llm_provider": llm_config["provider"],
+            "llm_provider": llm_config.get("model")
+            or llm_config.get("provider", "LiteLLM"),
             "status_message": llm_config["status_message"],
         }
     )
@@ -282,7 +285,9 @@ def get_llm_config():
     return jsonify(
         {
             "provider": llm_config["provider"],
+            "litellm_endpoint": llm_config["litellm_endpoint"],
             "model": llm_config["model"],
+            "version": llm_config["version"],
             "has_api_key": bool(llm_config["api_key"]),
             "last_tested": llm_config["last_tested"],
             "test_success": llm_config["test_success"],
@@ -294,23 +299,44 @@ def get_llm_config():
 @app.post("/api/llm/config")
 def update_llm_config():
     payload = request.get_json() or {}
-    provider = payload.get("provider", llm_config["provider"])
-    api_key = payload.get("api_key", llm_config["api_key"])
+    litellm_endpoint = payload.get("litellm_endpoint", "").strip()
     model = payload.get("model", "").strip()
+    version = payload.get("version", "").strip()
+    api_key = payload.get("api_key", llm_config["api_key"])
+
+    if not litellm_endpoint:
+        return (
+            jsonify({"ok": False, "message": "LiteLLM endpoint is required."}),
+            400,
+        )
+
+    if not model:
+        return jsonify({"ok": False, "message": "Model is required."}), 400
 
     llm_config.update(
         {
-            "provider": provider,
+            "provider": "LiteLLM",
+            "litellm_endpoint": litellm_endpoint,
             "api_key": api_key,
             "model": model,
+            "version": version,
         }
     )
 
-    llm_config["status_message"] = "LLM configuration saved. Test the connection to verify."
+    llm_config["status_message"] = (
+        "LiteLLM configuration saved. Test the connection to verify."
+    )
     llm_config["test_success"] = False
     llm_config["last_tested"] = None
 
-    _add_log("Updated LLM configuration", context={"provider": provider})
+    _add_log(
+        "Updated LLM configuration",
+        context={
+            "endpoint": llm_config["litellm_endpoint"],
+            "model": llm_config["model"],
+            "version": llm_config["version"],
+        },
+    )
     return jsonify({"ok": True})
 
 
@@ -318,16 +344,46 @@ def update_llm_config():
 def test_llm_connection():
     payload = request.get_json() or {}
     api_key = payload.get("api_key") or llm_config.get("api_key", "")
+    litellm_endpoint = (
+        payload.get("litellm_endpoint")
+        or llm_config.get("litellm_endpoint", "")
+    ).strip()
+    model = (payload.get("model") or llm_config.get("model", "")).strip()
+    version = (payload.get("version") or llm_config.get("version", "")).strip()
 
     if not api_key:
         return jsonify({"ok": False, "message": "API key is required to test the connection."}), 400
 
+    if not litellm_endpoint or not model:
+        return (
+            jsonify(
+                {
+                    "ok": False,
+                    "message": "LiteLLM endpoint and model are required to test the connection.",
+                }
+            ),
+            400,
+        )
+
     llm_config["api_key"] = api_key
+    llm_config["litellm_endpoint"] = litellm_endpoint
+    llm_config["model"] = model
+    llm_config["version"] = version
     llm_config["test_success"] = True
     llm_config["last_tested"] = utc_now()
-    llm_config["status_message"] = f"Connected to {llm_config['provider']}"
+    version_label = f" {version}" if version else ""
+    llm_config["status_message"] = (
+        f"Connected to {model}{version_label} via LiteLLM"
+    )
 
-    _add_log("LLM connection verified", context={"provider": llm_config["provider"]})
+    _add_log(
+        "LLM connection verified",
+        context={
+            "endpoint": llm_config["litellm_endpoint"],
+            "model": llm_config["model"],
+            "version": llm_config["version"],
+        },
+    )
     return jsonify({"ok": True, "message": llm_config["status_message"]})
 
 
