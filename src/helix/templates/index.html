@@ -319,6 +319,61 @@
         min-height: 120px;
       }
 
+      .drop-zone {
+        width: 100%;
+        border: 1px dashed var(--border);
+        border-radius: 12px;
+        padding: 24px;
+        background: rgba(15, 23, 42, 0.45);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        text-align: center;
+        transition: border-color 0.2s ease, background 0.2s ease;
+      }
+
+      .drop-zone.drag-active {
+        border-color: var(--accent);
+        background: rgba(99, 102, 241, 0.16);
+      }
+
+      .drop-zone.disabled {
+        opacity: 0.6;
+        pointer-events: none;
+      }
+
+      .drop-zone-summary {
+        width: 100%;
+        text-align: left;
+        background: rgba(15, 23, 42, 0.6);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .drop-zone-summary strong {
+        font-size: 1rem;
+        color: var(--text-secondary);
+      }
+
+      .file-list {
+        margin: 0;
+        padding-left: 18px;
+        max-height: 160px;
+        overflow-y: auto;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+      }
+
+      .form-error {
+        color: var(--negative);
+        font-size: 0.9rem;
+      }
+
       .list {
         display: flex;
         flex-direction: column;
@@ -394,8 +449,9 @@
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script type="text/babel" data-type="module" data-presets="react">
       {% raw %}
-      import React, { useEffect, useMemo, useState } from 'https://esm.sh/react@18.2.0';
+      import React, { useEffect, useMemo, useRef, useState } from 'https://esm.sh/react@18.2.0';
       import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
+      import JSZip from 'https://esm.sh/jszip@3.10.1';
 
       const API = {
         status: () => fetch('/api/status').then((r) => r.json()),
@@ -415,12 +471,16 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
           }).then((r) => r.json()),
-        registerApp: (body) =>
-          fetch('/api/apps', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-          }).then((r) => r.json()),
+        registerApp: (body) => {
+          const options = { method: 'POST' };
+          if (body instanceof FormData) {
+            options.body = body;
+          } else {
+            options.headers = { 'Content-Type': 'application/json' };
+            options.body = JSON.stringify(body);
+          }
+          return fetch('/api/apps', options).then((r) => r.json());
+        },
         analyzeApp: (id) =>
           fetch(`/api/apps/${id}/analyze`, {
             method: 'POST',
@@ -475,7 +535,10 @@
                   <span className="tag">#{app.id}</span>
                 </div>
                 <div className="list">
-                  <span className="muted">Repository: {app.repository}</span>
+                  <span className="muted">
+                    Source: {app.source || 'Unknown'}
+                    {app.upload_summary ? ` • ${app.upload_summary}` : ''}
+                  </span>
                   <span className="muted">
                     Last analysis: {app.last_analysis ? new Date(app.last_analysis).toLocaleString() : 'Never'}
                   </span>
@@ -526,26 +589,158 @@
       );
 
       const UploadProject = ({ onSubmit, loading }) => {
-        const initial = useMemo(
-          () => ({ name: '', repository: '', description: '' }),
-          []
-        );
+        const initial = useMemo(() => ({ name: '', description: '' }), []);
         const [form, setForm] = useState(initial);
+        const [files, setFiles] = useState([]);
+        const [folderName, setFolderName] = useState('');
+        const [dragActive, setDragActive] = useState(false);
+        const [error, setError] = useState(null);
+        const inputRef = useRef(null);
+
+        const totalBytes = useMemo(
+          () => files.reduce((sum, file) => sum + file.size, 0),
+          [files]
+        );
+
+        const formatBytes = (value) => {
+          if (!value) {
+            return '0 B';
+          }
+          const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+          let size = value;
+          let unitIndex = 0;
+          while (size >= 1024 && unitIndex < units.length - 1) {
+            size /= 1024;
+            unitIndex += 1;
+          }
+          return `${unitIndex === 0 ? size : size.toFixed(1)} ${units[unitIndex]}`;
+        };
+
+        const resetForm = () => {
+          setForm({ ...initial });
+          setFiles([]);
+          setFolderName('');
+          setError(null);
+          setDragActive(false);
+          if (inputRef.current) {
+            inputRef.current.value = '';
+          }
+        };
 
         const handleChange = (event) => {
           const { name, value } = event.target;
           setForm((prev) => ({ ...prev, [name]: value }));
+          if (error) {
+            setError(null);
+          }
+        };
+
+        const extractFolderName = (selectedFiles) => {
+          const firstPath = selectedFiles[0]?.webkitRelativePath;
+          if (firstPath) {
+            return firstPath.split('/')[0];
+          }
+          const name = selectedFiles[0]?.name ?? '';
+          return name.replace(/\.zip$/i, '') || 'project';
+        };
+
+        const handleFiles = (fileList) => {
+          const selected = Array.from(fileList || []);
+          if (!selected.length) {
+            setFiles([]);
+            setFolderName('');
+            setError('The selected folder does not contain any files.');
+            return;
+          }
+
+          const sorted = selected.sort((a, b) => {
+            const pathA = a.webkitRelativePath || a.name;
+            const pathB = b.webkitRelativePath || b.name;
+            return pathA.localeCompare(pathB);
+          });
+
+          setFiles(sorted);
+          setFolderName(extractFolderName(sorted));
+          setError(null);
+        };
+
+        const handleBrowse = () => {
+          inputRef.current?.click();
+        };
+
+        const handleFileInput = (event) => {
+          handleFiles(event.target.files);
+        };
+
+        const handleDragOver = (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!loading) {
+            setDragActive(true);
+          }
+        };
+
+        const handleDragLeave = (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setDragActive(false);
+        };
+
+        const handleDrop = (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setDragActive(false);
+          if (loading) {
+            return;
+          }
+          handleFiles(event.dataTransfer.files);
         };
 
         const handleSubmit = async (event) => {
           event.preventDefault();
-          await onSubmit(form);
-          setForm(initial);
+          const trimmedName = form.name.trim();
+          if (!trimmedName) {
+            setError('Application name cannot be empty.');
+            return;
+          }
+          if (!files.length) {
+            setError('Add a project folder before uploading.');
+            return;
+          }
+          setError(null);
+
+          try {
+            const zip = new JSZip();
+            await Promise.all(
+              files.map(async (file) => {
+                const path = file.webkitRelativePath || file.name;
+                const buffer = await file.arrayBuffer();
+                zip.file(path, buffer);
+              })
+            );
+            const blob = await zip.generateAsync({
+              type: 'blob',
+              compression: 'DEFLATE',
+              compressionOptions: { level: 6 },
+            });
+            const archiveName = `${folderName || trimmedName || 'project'}.zip`;
+            const formData = new FormData();
+            formData.append('name', trimmedName);
+            formData.append('description', form.description);
+            formData.append('archive', new File([blob], archiveName, { type: 'application/zip' }));
+            const success = await onSubmit(formData);
+            if (success) {
+              resetForm();
+            }
+          } catch (err) {
+            console.error(err);
+            setError('We were unable to package your project. Please try again.');
+          }
         };
 
         return (
-          <article className="card" style={{ maxWidth: '560px' }}>
-            <h3>Register a Python application</h3>
+          <article className="card" style={{ maxWidth: '640px' }}>
+            <h3>Upload a Python application</h3>
             <form onSubmit={handleSubmit}>
               <label>
                 Application name
@@ -558,14 +753,51 @@
                 />
               </label>
               <label>
-                Repository URL
-                <input
-                  name="repository"
-                  value={form.repository}
-                  onChange={handleChange}
-                  placeholder="git@example.com:team/project.git"
-                  required
-                />
+                Project folder
+                <div
+                  className={`drop-zone${dragActive ? ' drag-active' : ''}${loading ? ' disabled' : ''}`}
+                  onDragEnter={handleDragOver}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                >
+                  {files.length === 0 ? (
+                    <>
+                      <strong>Drag and drop your project folder</strong>
+                      <span className="muted">
+                        We'll bundle it into a ZIP before uploading. You can also browse for a folder.
+                      </span>
+                      <button type="button" className="secondary" onClick={handleBrowse} disabled={loading}>
+                        Browse files
+                      </button>
+                    </>
+                  ) : (
+                    <div className="drop-zone-summary">
+                      <strong>{folderName || 'Selected files'}</strong>
+                      <span className="muted">
+                        {files.length} file{files.length === 1 ? '' : 's'} • {formatBytes(totalBytes)}
+                      </span>
+                      <ol className="file-list">
+                        {files.slice(0, 6).map((file, index) => (
+                          <li key={`${file.name}-${file.lastModified}-${index}`}>
+                            {file.webkitRelativePath || file.name}
+                          </li>
+                        ))}
+                        {files.length > 6 ? <li>+ {files.length - 6} more…</li> : null}
+                      </ol>
+                    </div>
+                  )}
+                  <input
+                    ref={inputRef}
+                    type="file"
+                    style={{ display: 'none' }}
+                    multiple
+                    onChange={handleFileInput}
+                    webkitdirectory="true"
+                    directory=""
+                    mozdirectory=""
+                  />
+                </div>
               </label>
               <label>
                 Description
@@ -576,16 +808,12 @@
                   placeholder="Briefly describe the service."
                 ></textarea>
               </label>
-              <div style={{ display: 'flex', gap: '12px' }}>
+              {error ? <span className="form-error">{error}</span> : null}
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                 <button className="primary" type="submit" disabled={loading}>
-                  {loading ? 'Saving…' : 'Register project'}
+                  {loading ? 'Uploading…' : 'Upload project'}
                 </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => setForm(initial)}
-                  disabled={loading}
-                >
+                <button type="button" className="secondary" onClick={resetForm} disabled={loading}>
                   Reset
                 </button>
               </div>
@@ -799,11 +1027,16 @@
           try {
             const response = await API.registerApp(form);
             if (!response.ok) {
-              notify(response.message || 'Unable to register project.');
-              return;
+              notify(response.message || 'Unable to upload project.');
+              return false;
             }
-            notify('Project registered successfully.');
+            notify(response.message || 'Project uploaded successfully.');
             await refresh();
+            return true;
+          } catch (error) {
+            console.error(error);
+            notify('Unable to upload project.');
+            return false;
           } finally {
             setLoading(false);
           }
@@ -909,7 +1142,7 @@
                       {activeTab === 'Dashboard'
                         ? 'Monitor registered applications and review system activity.'
                         : activeTab === 'Upload Project'
-                        ? 'Register a new Python application to automate reviews.'
+                        ? 'Upload a Python application from your machine to automate reviews.'
                         : activeTab === 'Approvals'
                         ? 'Approve or reject AI-generated changes before deployment.'
                         : 'Connect Helix to your preferred LLM provider.'}
