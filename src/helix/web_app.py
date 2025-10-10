@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import io
 from datetime import datetime
 from itertools import count
 from pathlib import Path
 from typing import Dict, List
+from zipfile import BadZipFile, ZipFile
 
 from flask import Flask, jsonify, render_template, request
 from flask_cors import CORS
@@ -41,22 +43,41 @@ def _add_log(message: str, *, level: str = "INFO", context: Dict | None = None) 
     del activity_log[200:]
 
 
+def _human_bytes(num_bytes: int) -> str:
+    """Return a human readable representation of ``num_bytes``."""
+
+    step = 1024.0
+    if num_bytes < step:
+        return f"{num_bytes} B"
+
+    units = ["KB", "MB", "GB", "TB", "PB"]
+    value = float(num_bytes)
+    for unit in units:
+        value /= step
+        if value < step:
+            return f"{value:.1f} {unit}"
+    return f"{value:.1f} EB"
+
+
 def _create_app(
     name: str,
     *,
-    repository: str,
+    source: str,
     description: str,
     status: str = "Idle",
     last_analysis: str | None = None,
+    upload_summary: str | None = None,
 ) -> Dict:
     app_entry = {
         "id": next(_app_id_seq),
         "name": name,
-        "repository": repository,
+        "source": source,
         "description": description,
         "status": status,
         "last_analysis": last_analysis,
     }
+    if upload_summary:
+        app_entry["upload_summary"] = upload_summary
     applications.append(app_entry)
     return app_entry
 
@@ -106,24 +127,27 @@ def _seed_demo_data() -> None:
 
     app_alpha = _create_app(
         "Atlas API",
-        repository="git@example.com:atlas/api.git",
+        source="Git repository",
         description="Public API gateway that powers the customer dashboard.",
         status="Idle",
         last_analysis="2024-05-01T09:15:00Z",
+        upload_summary="git@example.com:atlas/api.git",
     )
     app_beta = _create_app(
         "Nova Scheduler",
-        repository="git@example.com:nova/scheduler.git",
+        source="Git repository",
         description="Celery based scheduling service for nightly maintenance tasks.",
         status="Idle",
         last_analysis="2024-04-28T21:40:00Z",
+        upload_summary="git@example.com:nova/scheduler.git",
     )
     app_gamma = _create_app(
         "Pulse Monitor",
-        repository="git@example.com:pulse/monitor.git",
+        source="Git repository",
         description="Lightweight telemetry processor for IoT sensor data.",
         status="Idle",
         last_analysis="2024-05-02T14:05:00Z",
+        upload_summary="git@example.com:pulse/monitor.git",
     )
 
     _create_change(
@@ -189,6 +213,52 @@ def list_apps():
 
 @app.post("/api/apps")
 def create_app_entry():
+    content_type = request.content_type or ""
+    if content_type.startswith("multipart/form-data"):
+        form = request.form
+        name = form.get("name", "").strip()
+        description = form.get("description", "").strip()
+        archive = request.files.get("archive")
+
+        if not name:
+            return jsonify({"ok": False, "message": "Application name is required."}), 400
+        if archive is None or archive.filename == "":
+            return jsonify({"ok": False, "message": "Select a project folder to upload."}), 400
+
+        raw_bytes = archive.read()
+        if not raw_bytes:
+            return jsonify({"ok": False, "message": "The uploaded project archive is empty."}), 400
+
+        try:
+            with ZipFile(io.BytesIO(raw_bytes)) as bundle:
+                file_infos = [info for info in bundle.infolist() if not info.is_dir()]
+        except BadZipFile:
+            return jsonify({"ok": False, "message": "Uploaded project is not a valid ZIP archive."}), 400
+
+        if not file_infos:
+            return jsonify({"ok": False, "message": "The uploaded project does not contain any files."}), 400
+
+        file_count = len(file_infos)
+        total_bytes = sum(info.file_size for info in file_infos)
+        human_size = _human_bytes(total_bytes)
+        archive_name = archive.filename or f"{name}.zip"
+
+        app_entry = _create_app(
+            name,
+            source="Local folder upload",
+            description=description,
+            status="Idle",
+            last_analysis=None,
+            upload_summary=f"{archive_name} • {file_count} file{'s' if file_count != 1 else ''} • {human_size}",
+        )
+        _add_log(
+            "Uploaded local project",
+            context={"application": name, "files": file_count, "size": human_size},
+        )
+        return jsonify(
+            {"ok": True, "message": "Project uploaded successfully.", "application": app_entry}
+        )
+
     payload = request.get_json() or {}
     name = payload.get("name", "").strip()
     repository = payload.get("repository", "").strip()
@@ -199,13 +269,19 @@ def create_app_entry():
 
     app_entry = _create_app(
         name,
-        repository=repository,
+        source="Git repository",
         description=description,
         status="Idle",
         last_analysis=None,
+        upload_summary=repository,
     )
-    _add_log("Registered new project", context={"application": name})
-    return jsonify({"ok": True, "application": app_entry})
+    _add_log(
+        "Registered repository project",
+        context={"application": name, "repository": repository},
+    )
+    return jsonify(
+        {"ok": True, "message": "Project registered successfully.", "application": app_entry}
+    )
 
 
 @app.post("/api/apps/<int:app_id>/analyze")
