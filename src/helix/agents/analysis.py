@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Dict, Iterable, List
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -26,9 +29,15 @@ class AnalysisAgent:
         self.insights = {key: list(value) for key, value in insights.items()}
 
     def can_handle(self, task) -> bool:  # type: ignore[override]
-        return task.payload.get("type") == "analyze"
+        can_handle = task.payload.get("type") == "analyze"
+        logger.debug(
+            "Analysis agent capability check",
+            extra={"task_id": task.identifier, "can_handle": can_handle},
+        )
+        return can_handle
 
     def execute(self, task):  # type: ignore[override]
+        logger.info("Analysis agent executing", extra={"task_id": task.identifier})
         packages = self.insights.get(task.application, [])
         outdated = [pkg for pkg in packages if pkg.is_outdated]
         risk_score = min(1.0, len(outdated) * 0.1)
@@ -36,6 +45,10 @@ class AnalysisAgent:
             f"outdated_dependencies={len(outdated)}",
             f"risk_score={risk_score:.2f}",
         ]
+        logger.debug(
+            "Analysis results prepared",
+            extra={"application": task.application, "outdated": len(outdated), "risk_score": risk_score},
+        )
         return self._result(task.identifier, "ok", messages)
 
     def _result(self, task_id: str, status: str, messages: List[str]):

@@ -4,6 +4,11 @@ wasmtime>=14.0.0
 # Development dependencies
 pytest>=7.0.0
 setuptools==68.2.2
+
+# NEW - Enhanced features
+cryptography>=41.0.0        # For API key encryption
+requests>=2.31.0            # For HTTP clients
+urllib3>=2.0.0              # Required by requests
 # Optional dependencies for enhanced features
 # Uncomment if using specific orchestration frameworks
 # langgraph>=0.1.0
