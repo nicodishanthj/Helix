@@ -20,8 +20,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, Mapping, MutableMapping, Optional, Sequence
+import logging
 import os
 import tempfile
+import time
+
+logger = logging.getLogger(__name__)
 
 __all__ = ["WasmExecutionResult", "wasm_executor", "WasmExecutorError"]
 
@@ -82,8 +86,18 @@ def wasm_executor(
         the exit status and captured output streams.
     """
 
+    logger.info(
+        "Initializing WASM executor",
+        extra={
+            "module_path": str(module_path),
+            "runtime": runtime,
+            "has_entrypoint": entrypoint is not None,
+        },
+    )
+
     path = Path(module_path).expanduser().resolve()
     if not path.exists():
+        logger.error("WASM module not found", extra={"path": str(path)})
         raise FileNotFoundError(f"WebAssembly module not found: {path}")
 
     runtime_name = runtime.lower()
@@ -147,6 +161,12 @@ def wasm_executor(
         raise WasmExecutorError("wasmtime runtime does not allow configuring argv")
 
     def _run(code: str) -> WasmExecutionResult:
+        logger.info(
+            "Starting WASM execution",
+            extra={"code_length": len(code), "module": str(path)},
+        )
+
+        start_time = time.time()
         wasi_config = wasmtime.WasiConfig()
 
         if argv:
@@ -207,16 +227,36 @@ def wasm_executor(
                 # Only swallow known WASI exit notifications.  Unexpected
                 # exceptions are surfaced to the caller to aid debugging.
                 if not hasattr(exc, "code") and not hasattr(exc, "exit_code"):
+                    logger.error(
+                        "WASM execution failed",
+                        extra={
+                            "error_type": type(exc).__name__,
+                            "error": str(exc),
+                        },
+                        exc_info=True,
+                    )
                     raise WasmExecutorError("WebAssembly execution failed") from exc
 
             stdout_data = Path(temp_paths["stdout"]).read_bytes().decode("utf-8", errors="replace")
             stderr_data = Path(temp_paths["stderr"]).read_bytes().decode("utf-8", errors="replace")
+            elapsed_ms = (time.time() - start_time) * 1000
+
+            logger.info(
+                "WASM execution completed",
+                extra={
+                    "exit_code": exit_code,
+                    "execution_time_ms": round(elapsed_ms, 2),
+                    "stdout_length": len(stdout_data),
+                    "stderr_length": len(stderr_data),
+                },
+            )
+
             return WasmExecutionResult(exit_code=exit_code, stdout=stdout_data, stderr=stderr_data)
         finally:
             for path_to_cleanup in temp_paths.values():
                 try:
                     os.remove(path_to_cleanup)
                 except OSError:
-                    pass
+                    logger.warning("Failed to cleanup temp file", extra={"path": path_to_cleanup})
 
     return _run

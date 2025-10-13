@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Protocol
+
+
+logger = logging.getLogger(__name__)
 
 
 class Agent(Protocol):
@@ -45,10 +49,22 @@ class Orchestrator:
     def schedule(self, task: UpgradeTask) -> TaskResult:
         """Dispatch a task to the first agent that can handle it."""
 
+        logger.info("Scheduling task", extra={"task_id": task.identifier, "application": task.application})
         for agent in self.agents:
             if agent.can_handle(task):
-                return agent.execute(task)
+                logger.debug(
+                    "Dispatching task to agent",
+                    extra={"task_id": task.identifier, "agent": getattr(agent, "name", str(agent))},
+                )
+                result = agent.execute(task)
+                logger.info(
+                    "Task completed",
+                    extra={"task_id": task.identifier, "status": getattr(result, "status", "unknown")},
+                )
+                return result
+        logger.warning("No agent accepted task", extra={"task_id": task.identifier})
         return TaskResult(task.identifier, "unhandled", ["no agent accepted task"])
 
     def register(self, agent: Agent) -> None:
         self.agents.append(agent)
+        logger.debug("Agent registered", extra={"agent": getattr(agent, "name", str(agent))})
