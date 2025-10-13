@@ -3,18 +3,26 @@
 from __future__ import annotations
 
 import io
+import logging
+import time
 from datetime import datetime
 from itertools import count
 from pathlib import Path
 from typing import Dict, List
+from urllib.parse import urlparse
 from zipfile import BadZipFile, ZipFile
 
+import requests
 from flask import Flask, jsonify, render_template, request
 from flask_cors import CORS
+from requests import RequestException
 
 
 app = Flask(__name__)
 CORS(app)
+
+
+logger = logging.getLogger("helix.web_app")
 
 
 # ---------------------------------------------------------------------------
@@ -41,6 +49,71 @@ def _add_log(message: str, *, level: str = "INFO", context: Dict | None = None) 
     activity_log.insert(0, entry)
     # Only keep the most recent 200 log entries.
     del activity_log[200:]
+
+    log_level = getattr(logging, level.upper(), logging.INFO)
+    logger.log(log_level, message, extra={"context": context or {}})
+
+
+def _validate_litellm_endpoint(endpoint: str) -> bool:
+    """Return ``True`` if the LiteLLM endpoint looks like a valid URL."""
+
+    parsed = urlparse(endpoint)
+    return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
+
+
+def _probe_litellm_connection(
+    endpoint: str, api_key: str, model: str
+) -> tuple[bool, str | None, int | None, float | None]:
+    """Attempt to contact the LiteLLM endpoint and return the outcome."""
+
+    if not _validate_litellm_endpoint(endpoint):
+        return False, "LiteLLM endpoint must include http(s) scheme and host.", None, None
+
+    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": "ping"}],
+        "max_tokens": 1,
+    }
+
+    start = time.perf_counter()
+    try:
+        response = requests.post(
+            endpoint,
+            headers=headers or None,
+            json=payload,
+            timeout=10,
+        )
+    except RequestException as exc:
+        return False, f"Unable to reach LiteLLM endpoint: {exc}", None, None
+
+    elapsed_ms = (time.perf_counter() - start) * 1000
+
+    try:
+        response_data = response.json()
+    except ValueError:
+        response_data = None
+
+    if 200 <= response.status_code < 300:
+        return True, None, response.status_code, elapsed_ms
+
+    if response.status_code in {401, 403}:
+        return False, "LiteLLM endpoint rejected the API key.", response.status_code, elapsed_ms
+
+    if isinstance(response_data, dict) and response_data.get("error"):
+        return (
+            False,
+            f"LiteLLM error: {response_data['error']}",
+            response.status_code,
+            elapsed_ms,
+        )
+
+    return (
+        False,
+        f"LiteLLM endpoint returned {response.status_code}.",
+        response.status_code,
+        elapsed_ms,
+    )
 
 
 def _human_bytes(num_bytes: int) -> str:
@@ -445,22 +518,48 @@ def test_llm_connection():
     llm_config["litellm_endpoint"] = litellm_endpoint
     llm_config["model"] = model
     llm_config["version"] = version
-    llm_config["test_success"] = True
+    success, error_message, status_code, elapsed_ms = _probe_litellm_connection(
+        litellm_endpoint, api_key, model
+    )
     llm_config["last_tested"] = utc_now()
-    version_label = f" {version}" if version else ""
-    llm_config["status_message"] = (
-        f"Connected to {model}{version_label} via LiteLLM"
-    )
 
-    _add_log(
-        "LLM connection verified",
-        context={
-            "endpoint": llm_config["litellm_endpoint"],
-            "model": llm_config["model"],
-            "version": llm_config["version"],
-        },
+    context = {
+        "endpoint": llm_config["litellm_endpoint"],
+        "model": llm_config["model"],
+        "version": llm_config["version"],
+    }
+
+    if not success:
+        llm_config["test_success"] = False
+        llm_config["status_message"] = error_message or "LiteLLM connection failed."
+        if status_code is not None:
+            context["status_code"] = status_code
+        _add_log(
+            "LLM connection failed",
+            level="ERROR",
+            context={**context, "error": llm_config["status_message"]},
+        )
+        return (
+            jsonify({"ok": False, "message": llm_config["status_message"]}),
+            502,
+        )
+
+    llm_config["test_success"] = True
+    version_label = f" {version}" if version else ""
+    latency_message = f" in {elapsed_ms:.0f} ms" if elapsed_ms is not None else ""
+    status_details = (
+        f"Connected to {model}{version_label} via LiteLLM"
+        f" (HTTP {status_code}){latency_message}"
     )
-    return jsonify({"ok": True, "message": llm_config["status_message"]})
+    llm_config["status_message"] = status_details
+
+    if status_code is not None:
+        context["status_code"] = status_code
+    if elapsed_ms is not None:
+        context["elapsed_ms"] = round(elapsed_ms, 2)
+
+    _add_log("LLM connection verified", context=context)
+    return jsonify({"ok": True, "message": status_details})
 
 
 if __name__ == "__main__":
