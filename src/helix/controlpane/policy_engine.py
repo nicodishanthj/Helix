@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Dict, Iterable, List, Optional
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -83,6 +87,16 @@ class PolicyEngine:
             if not within_window:
                 decision.approved = False
                 decision.reasons.append("outside auto-upgrade window")
+
+        logger.info(
+            "Policy evaluation completed",
+            extra={
+                "candidate_version": candidate_version,
+                "approved": decision.approved,
+                "requires_manual_review": decision.requires_manual_review,
+                "reasons": decision.reasons,
+            },
+        )
 
         return decision
 

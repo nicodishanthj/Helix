@@ -1,5 +1,53 @@
 """Helix evergreen maintenance streamlined prototype."""
 
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+
+def setup_helix_logging(level: int = logging.INFO, log_dir: Path | None = None) -> None:
+    """Setup Helix logging configuration."""
+
+    if log_dir is None:
+        log_dir = Path.home() / ".helix" / "logs"
+
+    log_dir.mkdir(parents=True, exist_ok=True)
+
+    logging.basicConfig(
+        level=level,
+        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        handlers=[
+            logging.FileHandler(log_dir / "helix.log"),
+            logging.StreamHandler(),
+        ],
+    )
+
+    logging.getLogger("helix.llm").setLevel(logging.DEBUG)
+    logging.getLogger("helix.config").setLevel(logging.DEBUG)
+    logging.getLogger("urllib3").setLevel(logging.WARNING)
+    logging.getLogger("requests").setLevel(logging.WARNING)
+
+    logging.info("Helix logging configured")
+
+
+setup_helix_logging()
+
+
+# Enhanced LLM components
+try:  # pragma: no cover - optional enhanced configuration
+    from helix.config.enhanced_llm_config import (  # type: ignore
+        LLMConfig as EnhancedLLMConfig,
+        SecureConfigStore,
+    )
+    from helix.llm.enhanced_client import (  # type: ignore
+        ConnectionTestResult,
+        create_llm_client as create_enhanced_llm_client,
+    )
+    ENHANCED_LLM_AVAILABLE = True
+except ImportError:  # pragma: no cover - graceful fallback
+    ENHANCED_LLM_AVAILABLE = False
+
 # Core orchestration
 from helix.main import build_demo_orchestrator, run_demo
 
@@ -96,4 +144,15 @@ __all__ = [
 
     # Utilities
     "configure_logging",
+    "setup_helix_logging",
 ]
+
+if ENHANCED_LLM_AVAILABLE:
+    __all__.extend(
+        [
+            "EnhancedLLMConfig",
+            "SecureConfigStore",
+            "create_enhanced_llm_client",
+            "ConnectionTestResult",
+        ]
+    )
