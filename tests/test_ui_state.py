@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+import pytest
+
 from helix.controlpane.llm_ui_state import LLMEnabledUIState
 from helix.controlpane.ui_state import (
     ControlPaneUIState,
@@ -10,6 +12,18 @@ from helix.controlpane.ui_state import (
     UploadSourceType,
 )
 from helix.data.change_history import ChangeHistoryDatabase, TestResultSnapshot
+
+try:  # pragma: no cover - optional dependency in tests
+    from helix.config.enhanced_llm_config import SecureConfigStore
+except ImportError:  # pragma: no cover - fallback when enhanced config unavailable
+    SecureConfigStore = None  # type: ignore
+
+
+@pytest.fixture
+def temp_config_store(tmp_path):
+    if SecureConfigStore is None:
+        return None
+    return SecureConfigStore(tmp_path / "ui_state")
 
 
 def test_folder_upload_tracks_progress() -> None:
@@ -87,9 +101,9 @@ def test_approving_suggestion_triggers_wasm_execution() -> None:
     assert persisted.status == "approved"
 
 
-def test_dashboard_aggregations_expose_metrics() -> None:
+def test_dashboard_aggregations_expose_metrics(temp_config_store) -> None:
     history = ChangeHistoryDatabase()
-    ui = LLMEnabledUIState(history_db=history, test_agent=None)
+    ui = LLMEnabledUIState(history_db=history, test_agent=None, config_store=temp_config_store)
 
     change_one = ui.propose_code_change(
         change_id="chg-001",

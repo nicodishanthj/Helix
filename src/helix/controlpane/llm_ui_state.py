@@ -2,17 +2,107 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
-from helix.config.llm_config import (
-    LLMConfig,
-    LLMConfigManager,
-    LLMProvider,
-    get_llm_config_manager,
-)
 from helix.controlpane.enhanced_ui_state import EnhancedControlPaneUIState
+
+try:  # pragma: no cover - enhanced configuration path
+    from helix.config.enhanced_llm_config import (
+        LLMConfig,
+        LLMProvider,
+        SecureConfigStore,
+    )
+    ENHANCED_CONFIG = True
+except ImportError:  # pragma: no cover - fallback to basic configuration
+    from helix.config.llm_config import (
+        LLMConfig,
+        LLMConfigManager,
+        LLMProvider,
+        get_llm_config_manager,
+    )
+    SecureConfigStore = None  # type: ignore
+    ENHANCED_CONFIG = False
+
+try:  # pragma: no cover - optional enhanced client
+    from helix.llm.enhanced_client import create_llm_client as _create_llm_client
+except ImportError:  # pragma: no cover - fallback
+    from helix.llm.client import create_llm_client as _create_llm_client
+
+
+logger = logging.getLogger(__name__)
+
+
+if ENHANCED_CONFIG:
+
+    class _PersistentLLMConfigManager:
+        """Manager that persists LLM configs via SecureConfigStore."""
+
+        def __init__(self, store: Optional[SecureConfigStore] = None) -> None:
+            self.store = store or SecureConfigStore()
+            self._configs: Dict[str, LLMConfig] = {}
+            self._active_config: Optional[str] = None
+            self._load_existing()
+
+        def _load_existing(self) -> None:
+            for name in self.store.list_configs():
+                config = self.store.load_config(name)
+                if config is None:
+                    continue
+                self._configs[name] = config
+                if self._active_config is None:
+                    self._active_config = name
+
+        def add_config(self, name: str, config: LLMConfig) -> None:
+            is_valid, error = config.validate()
+            if not is_valid:
+                raise ValueError(f"Invalid LLM config: {error}")
+            self._configs[name] = config
+            if self._active_config is None:
+                self._active_config = name
+            self.store.save_config(name, config)
+
+        def update_api_key(self, config_name: str, api_key: str) -> None:
+            if config_name not in self._configs:
+                raise ValueError(f"Configuration '{config_name}' not found")
+            config = self._configs[config_name]
+            config.api_key = api_key
+            self.store.save_config(config_name, config)
+
+        def set_active(self, name: str) -> None:
+            if name not in self._configs:
+                raise ValueError(f"Configuration '{name}' not found")
+            self._active_config = name
+
+        def get_config(self, name: Optional[str] = None) -> LLMConfig:
+            config_name = name or self._active_config
+            if not config_name or config_name not in self._configs:
+                raise ValueError("Active LLM configuration not set")
+            return self._configs[config_name]
+
+        def list_configs(self) -> Dict[str, Dict]:
+            return {name: config.to_dict() for name, config in self._configs.items()}
+
+        def remove_config(self, name: str) -> bool:
+            removed = self._configs.pop(name, None)
+            if removed is None:
+                return False
+            self.store.delete_config(name)
+            if self._active_config == name:
+                self._active_config = next(iter(self._configs), None)
+            return True
+
+
+    def _get_config_manager(store: Optional[SecureConfigStore] = None):
+        return _PersistentLLMConfigManager(store)
+
+
+else:
+
+    def _get_config_manager(_: Optional[None] = None):  # type: ignore[override]
+        return get_llm_config_manager()
 
 
 @dataclass
@@ -37,10 +127,12 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
     capabilities through the UI.
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, config_store=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.llm_config_manager = get_llm_config_manager()
+        self.llm_config_manager = _get_config_manager(config_store)
+        self._config_store = config_store
         self._llm_test_results: Dict[str, LLMTestResult] = {}
+        logger.debug("LLMEnabledUIState initialised", extra={"enhanced": ENHANCED_CONFIG})
 
     # ===================================================================
     # LLM Configuration Management
@@ -77,7 +169,11 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
             ... )
         """
 
-        # Create configuration
+        logger.info(
+            "Configuring LLM provider",
+            extra={"provider": provider, "config_name": config_name},
+        )
+
         config = LLMConfig(
             provider=LLMProvider(provider),
             api_key=api_key,
@@ -89,6 +185,10 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
         # Validate
         is_valid, error = config.validate()
         if not is_valid:
+            logger.error(
+                "LLM configuration invalid",
+                extra={"provider": provider, "error": error},
+            )
             self.append_log(
                 'error',
                 f"Invalid LLM configuration: {error}",
@@ -100,6 +200,10 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
         self.llm_config_manager.add_config(config_name, config)
 
         # Log success
+        logger.info(
+            "LLM provider configured",
+            extra={"provider": provider, "config_name": config_name},
+        )
         self.append_log(
             'info',
             f"LLM provider configured: {provider}",
@@ -121,6 +225,10 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
         """
 
         self.llm_config_manager.update_api_key(config_name, api_key)
+        logger.debug(
+            "LLM API key updated",
+            extra={"config_name": config_name},
+        )
 
         self.append_log(
             'info',
@@ -138,6 +246,10 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
 
         config = self.llm_config_manager.get_config(config_name)
 
+        logger.info(
+            "Active LLM configuration changed",
+            extra={"config_name": config_name, "provider": config.provider.value},
+        )
         self.append_log(
             'info',
             f"Active LLM configuration changed: {config_name}",
@@ -167,10 +279,21 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
             config_name: Name of the configuration to remove
         """
 
-        configs = self.llm_config_manager._configs
-        if config_name in configs:
-            del configs[config_name]
+        removed = False
+        manager = self.llm_config_manager
+        if hasattr(manager, "remove_config"):
+            removed = manager.remove_config(config_name)  # type: ignore[attr-defined]
+        else:
+            configs = getattr(manager, "_configs", {})
+            if config_name in configs:
+                del configs[config_name]
+                removed = True
 
+        if removed:
+            logger.info(
+                "LLM configuration removed",
+                extra={"config_name": config_name},
+            )
             self.append_log(
                 'info',
                 f"LLM configuration removed: {config_name}",
@@ -195,6 +318,10 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
 
         config = self.llm_config_manager.get_config(config_name)
 
+        logger.info(
+            "Testing LLM connection",
+            extra={"provider": config.provider.value, "model": config.model},
+        )
         self.append_log(
             'info',
             f"Testing LLM connection: {config.provider}",
@@ -204,10 +331,7 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
         start_time = datetime.now(timezone.utc)
 
         try:
-            # Import the appropriate client
-            from helix.llm.client import create_llm_client
-
-            client = create_llm_client(config)
+            client = _create_llm_client(config)
 
             # Test with a simple prompt
             response = client.generate(
@@ -227,6 +351,13 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
                 }
             )
 
+            if hasattr(client, 'close'):
+                client.close()  # type: ignore[call-arg]
+
+            logger.info(
+                "LLM connection test succeeded",
+                extra={"provider": config.provider.value, "response_time_s": response_time},
+            )
             self.append_log(
                 'info',
                 f"LLM connection test succeeded",
@@ -243,6 +374,10 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
                 error_message=str(exc),
             )
 
+            logger.exception(
+                "LLM connection test failed",
+                extra={"provider": config.provider.value, "error": str(exc)},
+            )
             self.append_log(
                 'error',
                 f"LLM connection test failed: {str(exc)}",
@@ -252,7 +387,10 @@ class LLMEnabledUIState(EnhancedControlPaneUIState):
         # Store result
         test_id = f"{config_name or 'active'}_{datetime.now(timezone.utc).isoformat()}"
         self._llm_test_results[test_id] = result
-
+        logger.debug(
+            "LLM test result stored",
+            extra={"test_id": test_id, "success": result.success},
+        )
         return result
 
     def get_llm_test_results(self) -> List[LLMTestResult]:
