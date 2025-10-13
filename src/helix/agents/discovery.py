@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Iterable, List
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -22,11 +26,21 @@ class DiscoveryAgent:
         self.sources = list(sources)
 
     def can_handle(self, task) -> bool:  # type: ignore[override]
-        return task.payload.get("type") == "discover"
+        can_handle = task.payload.get("type") == "discover"
+        logger.debug(
+            "Discovery agent capability check",
+            extra={"task_id": task.identifier, "can_handle": can_handle},
+        )
+        return can_handle
 
     def execute(self, task):  # type: ignore[override]
+        logger.info("Discovery agent executing", extra={"task_id": task.identifier})
         matches = [state for state in self.sources if state.name == task.application]
         if not matches:
+            logger.warning(
+                "Repository not found for discovery",
+                extra={"task_id": task.identifier, "application": task.application},
+            )
             return self._result(task.identifier, "not_found", ["repository unknown"])
 
         repo = matches[0]
@@ -34,6 +48,10 @@ class DiscoveryAgent:
             f"python_version={repo.python_version}",
             f"dependency_count={len(repo.dependencies)}",
         ]
+        logger.debug(
+            "Discovery results prepared",
+            extra={"application": repo.name, "dependencies": len(repo.dependencies)},
+        )
         return self._result(task.identifier, "ok", messages)
 
     def _result(self, task_id: str, status: str, messages: List[str]):
