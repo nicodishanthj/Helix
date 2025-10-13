@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,6 +14,8 @@ from helix.data.change_history import (
     ChangeHistoryEntry,
     TestResultSnapshot,
 )
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -47,6 +50,11 @@ class ContinuousTestAgent:
 
     def can_handle(self, task) -> bool:
         """Determine if this agent can handle the task."""
+        can_handle = task.payload.get("type") in ["test", "validate", "continuous_test"]
+        logger.debug(
+            "Checking task capability",
+            extra={"task_id": task.identifier, "can_handle": can_handle},
+        )
         return task.payload.get("type") in ["test", "validate", "continuous_test"]
 
     def execute(self, task) -> Dict:
@@ -54,13 +62,22 @@ class ContinuousTestAgent:
 
         change_id = task.payload.get("change_id")
         if not change_id:
+            logger.error("Continuous test task missing change_id", extra={"task_id": task.identifier})
             return self._result(task.identifier, "error", ["missing change_id"])
 
         entry = self.history_db.get_entry(change_id)
         if not entry:
+            logger.error(
+                "Change not found for continuous test",
+                extra={"task_id": task.identifier, "change_id": change_id},
+            )
             return self._result(task.identifier, "error", [f"change not found: {change_id}"])
 
         # Run tests
+        logger.info(
+            "Running WASM tests",
+            extra={"task_id": task.identifier, "change_id": change_id},
+        )
         test_result = self._run_wasm_test(entry)
 
         # Store result in history
@@ -83,6 +100,10 @@ class ContinuousTestAgent:
                 f"change_id={change_id}",
                 f"exit_code={test_result.exit_code}",
             ]
+            logger.info(
+                "Continuous test succeeded",
+                extra={"change_id": change_id, "exit_code": test_result.exit_code},
+            )
         else:
             status = "failed"
             messages = [
@@ -91,6 +112,10 @@ class ContinuousTestAgent:
                 f"exit_code={test_result.exit_code}",
                 f"error={test_result.stderr[:200]}",
             ]
+            logger.warning(
+                "Continuous test failed",
+                extra={"change_id": change_id, "exit_code": test_result.exit_code},
+            )
 
         return self._result(task.identifier, status, messages)
 
@@ -112,6 +137,10 @@ class ContinuousTestAgent:
             return result
         except Exception as exc:
             # Return a failed result for exceptions
+            logger.exception(
+                "Exception during WASM execution",
+                extra={"change_id": entry.change_id, "application": entry.application},
+            )
             return WasmExecutionResult(
                 exit_code=1,
                 stdout="",
@@ -125,6 +154,7 @@ class ContinuousTestAgent:
         if not entry:
             raise ValueError(f"Change not found: {change_id}")
 
+        logger.info("Manual test triggered", extra={"change_id": change_id})
         # Mark as active
         self._active_tests[change_id] = True
 
@@ -181,8 +211,16 @@ class ContinuousTestAgent:
             try:
                 snapshot = self.test_change(entry.change_id)
                 results[entry.change_id] = snapshot.passed
+                logger.debug(
+                    "Retest completed",
+                    extra={"change_id": entry.change_id, "passed": snapshot.passed},
+                )
             except Exception as exc:
                 results[entry.change_id] = False
+                logger.exception(
+                    "Retest failed",
+                    extra={"change_id": entry.change_id, "error": str(exc)},
+                )
 
         return results
 
