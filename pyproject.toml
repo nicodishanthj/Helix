@@ -7,11 +7,33 @@ name = "helix"
 version = "0.1.0"
 description = "Streamlined evergreen maintenance agents"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = [
+    "cryptography>=41.0.0",
+    "requests>=2.31.0",
+]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0.0"]
-wasm = ["wasmtime>=14.0.0"]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0",
+    "pytest-mock>=3.12.0",
+]
+
+wasm = [
+    "wasmtime>=14.0.0",
+]
+
+rag = [
+    "chromadb>=0.4.0",
+    "sentence-transformers>=2.2.0",
+]
+
+full = [
+    "wasmtime>=14.0.0",
+    "chromadb>=0.4.0",
+    "sentence-transformers>=2.2.0",
+    "alembic>=1.12.0",
+]
 
 [project.scripts]
 helix-demo = "helix.main:run_demo"
