@@ -2,76 +2,38 @@
 
 from __future__ import annotations
 
-import logging
+# Setup logging first
 from pathlib import Path
 
+from helix.utils.proper_logging import setup_logging, get_logger
 
-def setup_helix_logging(level: int = logging.INFO, log_dir: Path | None = None) -> None:
-    """Setup Helix logging configuration."""
+_log_dir = Path.home() / ".helix" / "logs"
+setup_logging(level="INFO", log_file=_log_dir / "helix.log", console=True)
 
-    if log_dir is None:
-        log_dir = Path.home() / ".helix" / "logs"
+_logger = get_logger(__name__)
+_logger.info("Helix initialized")
 
-    log_dir.mkdir(parents=True, exist_ok=True)
+import importlib
+import importlib.util
+from typing import Any, Optional
 
-    logging.basicConfig(
-        level=level,
-        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-        handlers=[
-            logging.FileHandler(log_dir / "helix.log"),
-            logging.StreamHandler(),
-        ],
-    )
-
-    logging.getLogger("helix.llm").setLevel(logging.DEBUG)
-    logging.getLogger("helix.config").setLevel(logging.DEBUG)
-    logging.getLogger("urllib3").setLevel(logging.WARNING)
-    logging.getLogger("requests").setLevel(logging.WARNING)
-
-    logging.info("Helix logging configured")
-
-
-setup_helix_logging()
-
-
-# Enhanced LLM components
-try:  # pragma: no cover - optional enhanced configuration
-    from helix.config.enhanced_llm_config import (  # type: ignore
-        LLMConfig as EnhancedLLMConfig,
-        SecureConfigStore,
-    )
-    from helix.llm.enhanced_client import (  # type: ignore
-        ConnectionTestResult,
-        create_llm_client as create_enhanced_llm_client,
-    )
-    ENHANCED_LLM_AVAILABLE = True
-except ImportError:  # pragma: no cover - graceful fallback
-    ENHANCED_LLM_AVAILABLE = False
-
-# Core orchestration
 from helix.main import build_demo_orchestrator, run_demo
-
-# WASM execution
 from helix.controlpane.wasm_executor import (
     WasmExecutionResult,
     WasmExecutorError,
     wasm_executor,
 )
-
-# Control pane components
 from helix.controlpane.orchestrator import (
     Orchestrator,
     UpgradeTask,
     TaskResult,
 )
-
 from helix.controlpane.policy_engine import (
     PolicyEngine,
     UpgradePolicy,
     RiskManagementPolicy,
     PolicyDecision,
 )
-
 from helix.controlpane.ui_state import (
     ControlPaneUIState,
     UploadSession,
@@ -79,25 +41,47 @@ from helix.controlpane.ui_state import (
     WasmLogEntry,
     Suggestion,
 )
-
-# Agents
 from helix.agents.discovery import DiscoveryAgent, RepositoryState
 from helix.agents.analysis import AnalysisAgent, DependencyInsight
 from helix.agents.execution import ExecutionAgent, TestResult
-
-# Data stores
 from helix.data.registry import ApplicationRegistry, ApplicationRecord
 from helix.data.history import UpgradeHistory, UpgradeEvent
-
-# Configuration
 from helix.config.policy import (
     DEFAULT_UPGRADE_POLICY,
     DEFAULT_RISK_POLICY,
     auto_upgrade_window,
 )
 
-# Utilities
-from helix.utils.logging import configure_logging
+_ENHANCED_CONFIG_SPEC = importlib.util.find_spec("helix.config.enhanced_llm_config")
+_ENHANCED_CLIENT_SPEC = importlib.util.find_spec("helix.llm.enhanced_client")
+
+EnhancedLLMConfig: Optional[Any]
+SecureConfigStore: Optional[Any]
+ConnectionTestResult: Optional[Any]
+create_enhanced_llm_client: Optional[Any]
+
+if _ENHANCED_CONFIG_SPEC and _ENHANCED_CLIENT_SPEC:
+    enhanced_config_module = importlib.import_module("helix.config.enhanced_llm_config")
+    enhanced_client_module = importlib.import_module("helix.llm.enhanced_client")
+    EnhancedLLMConfig = getattr(enhanced_config_module, "LLMConfig", None)
+    SecureConfigStore = getattr(enhanced_config_module, "SecureConfigStore", None)
+    ConnectionTestResult = getattr(enhanced_client_module, "ConnectionTestResult", None)
+    create_enhanced_llm_client = getattr(enhanced_client_module, "create_llm_client", None)
+    ENHANCED_LLM_AVAILABLE = all(
+        value is not None
+        for value in (
+            EnhancedLLMConfig,
+            SecureConfigStore,
+            ConnectionTestResult,
+            create_enhanced_llm_client,
+        )
+    )
+else:
+    EnhancedLLMConfig = None
+    SecureConfigStore = None
+    ConnectionTestResult = None
+    create_enhanced_llm_client = None
+    ENHANCED_LLM_AVAILABLE = False
 
 __all__ = [
     # Main entry points
@@ -142,9 +126,9 @@ __all__ = [
     "DEFAULT_RISK_POLICY",
     "auto_upgrade_window",
 
-    # Utilities
-    "configure_logging",
-    "setup_helix_logging",
+    # Logging utilities
+    "setup_logging",
+    "get_logger",
 ]
 
 if ENHANCED_LLM_AVAILABLE:
@@ -156,3 +140,5 @@ if ENHANCED_LLM_AVAILABLE:
             "ConnectionTestResult",
         ]
     )
+
+__all__.append("ENHANCED_LLM_AVAILABLE")
