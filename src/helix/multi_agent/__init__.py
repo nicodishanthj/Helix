@@ -13,6 +13,8 @@ from .rag import (
     RetrievalResult,
 )
 from .agents import (
+    AgentOutputValidator,
+    AgentValidationError,
     BaseHelixAgent,
     DiscoveryAgent,
     CriticAgent,
@@ -24,6 +26,7 @@ from .agents import (
     DocumentGeneratorAgent,
     TestGenerationAgent,
     ValidationAgent,
+    FieldRule,
 )
 from .plugins import AgentPlugin
 from .monitoring import MetricsCollector, AgentMetricsSnapshot
@@ -32,9 +35,11 @@ __all__ = [
     "AgentCoordinator",
     "AgentMetrics",
     "AgentMetricsSnapshot",
+    "AgentOutputValidator",
     "AgentPlugin",
     "AgentState",
     "AgentStatus",
+    "AgentValidationError",
     "BackgroundAgent",
     "BaseHelixAgent",
     "CodeRewriteAgent",
@@ -45,6 +50,7 @@ __all__ = [
     "DiscoveryAgent",
     "DocumentGeneratorAgent",
     "DocumentationSource",
+    "FieldRule",
     "KnowledgeBaseMaintainerAgent",
     "Message",
     "MessageBus",

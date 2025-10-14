@@ -1,11 +1,38 @@
-"""Definitions of specialized agents used in the Helix multi-agent stack."""
+"""Definitions of specialized agents used in the Helix multi-agent stack.
+
+This module defines the role-specific agents that participate in Helix's
+multi-agent workflows.  Historically each agent implemented its own bespoke
+logic without a consistent contract for the structure of its results.  That
+made it harder for downstream consumers to reason about the quality of the
+agents' outputs and opened the door for hallucinated fields to silently slip
+through.  To improve efficiency, accuracy, and resilience against hallucinated
+responses we now layer a light-weight validation framework on top of the
+existing agents.
+
+Each agent describes the schema of the ``details`` dictionary it emits via a
+set of :class:`FieldRule` definitions.  The :class:`AgentOutputValidator`
+enforces those rules, normalises the emitted payload, and captures any ignored
+fields for debugging.  The goal is to keep the runtime overhead minimal while
+still providing deterministic, well-structured data for every workflow stage.
+"""
 
 from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Dict, Iterable, List, Optional, Sequence, TYPE_CHECKING
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Iterable,
+    List,
+    Optional,
+    Sequence,
+    Set,
+    Tuple,
+    TYPE_CHECKING,
+)
 
 from .background import BackgroundAgent
 from .coordination import CoordinationDecision
@@ -45,10 +72,128 @@ class AgentResult:
     details: Dict[str, Any] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class FieldRule:
+    """Describe a field that must be present in an agent result.
+
+    Parameters
+    ----------
+    key:
+        The dictionary key that should exist in the ``details`` payload.
+    type:
+        The expected Python type (or tuple of types) for the value.
+    required:
+        Whether the key must be present.  Optional fields are silently
+        skipped when missing.
+    normaliser:
+        Optional callable that receives the raw value and must return the
+        validated/normalised value.  This makes it possible to express
+        domain-specific checks (for example "list of strings").
+    """
+
+    key: str
+    type: type | Tuple[type, ...]
+    required: bool = True
+    normaliser: Callable[[Any], Any] | None = None
+
+
+class AgentValidationError(Exception):
+    """Raised when an agent produces details that fail schema validation."""
+
+
+class AgentOutputValidator:
+    """Validate and normalise the ``details`` emitted by an agent.
+
+    The validator enforces required keys, type contracts, and applies optional
+    normalisation hooks.  Any unexpected fields are dropped to keep downstream
+    consumers safe from hallucinated content while also being recorded on the
+    agent's state for observability.
+    """
+
+    def __init__(self, *, fields: Sequence[FieldRule], allow_extra: bool = False) -> None:
+        if not fields:
+            raise ValueError("AgentOutputValidator requires at least one field")
+        self._fields: Dict[str, FieldRule] = {field.key: field for field in fields}
+        self._allow_extra = allow_extra
+
+    @property
+    def required_keys(self) -> Set[str]:
+        return {key for key, field in self._fields.items() if field.required}
+
+    def validate(self, details: Dict[str, Any] | None) -> Tuple[Dict[str, Any], Set[str]]:
+        """Validate the payload and return a normalised copy plus ignored keys."""
+
+        if details is None:
+            details = {}
+        if not isinstance(details, dict):  # pragma: no cover - defensive guard
+            raise AgentValidationError("Agent details must be a mapping")
+
+        validated: Dict[str, Any] = {}
+        for key, field in self._fields.items():
+            if key not in details:
+                if field.required:
+                    raise AgentValidationError(f"Missing required detail '{key}'")
+                continue
+            value = details[key]
+            if not isinstance(value, field.type):
+                raise AgentValidationError(
+                    f"Detail '{key}' expected type {field.type!r} but received {type(value)!r}"
+                )
+            if field.normaliser:
+                value = field.normaliser(value)
+            validated[key] = value
+
+        extras = set(details) - set(self._fields)
+        if extras and not self._allow_extra:
+            # Extras are dropped by design; callers may opt-in via ``allow_extra``.
+            return validated, extras
+
+        for key in extras:
+            validated[key] = details[key]
+        return validated, set()
+
+
+def _ensure_list_of_strings(value: Iterable[Any]) -> List[str]:
+    if not isinstance(value, Iterable):  # pragma: no cover - defensive
+        raise AgentValidationError("Expected an iterable of strings")
+    normalised: List[str] = []
+    seen: Set[str] = set()
+    for item in value:
+        text = str(item)
+        if text not in seen:
+            seen.add(text)
+            normalised.append(text)
+    return normalised
+
+
+def _ensure_list_of_dicts(
+    value: Iterable[Any],
+    required_keys: Set[str],
+    *,
+    allow_additional: bool = False,
+) -> List[Dict[str, Any]]:
+    if not isinstance(value, Iterable):  # pragma: no cover - defensive
+        raise AgentValidationError("Expected an iterable of mappings")
+    normalised: List[Dict[str, Any]] = []
+    for entry in value:
+        if not isinstance(entry, dict):
+            raise AgentValidationError("Expected each item to be a mapping")
+        missing = required_keys - set(entry)
+        if missing:
+            raise AgentValidationError(f"Entry missing required keys: {sorted(missing)}")
+        if allow_additional:
+            cleaned = dict(entry)
+        else:
+            cleaned = {key: entry[key] for key in required_keys}
+        normalised.append(cleaned)
+    return normalised
+
+
 class BaseHelixAgent(BackgroundAgent):
     """Common functionality for Helix agents."""
 
     name: str = "base"
+    output_validator: AgentOutputValidator | None = None
 
     def __init__(
         self,
@@ -85,6 +230,7 @@ class BaseHelixAgent(BackgroundAgent):
         try:
             context = await self._build_context(task)
             result = await self.execute_task(context)
+            result = self._normalize_result(result)
             latency = time.perf_counter() - start
             self.state.metrics.update_latency(latency)
             self.state.mark_task_completed()
@@ -118,6 +264,21 @@ class BaseHelixAgent(BackgroundAgent):
     async def execute_task(self, context: AgentContext) -> AgentResult:  # pragma: no cover - abstract
         raise NotImplementedError
 
+    def _normalize_result(self, result: AgentResult) -> AgentResult:
+        if self.output_validator is None:
+            if result.details is None:
+                result.details = {}
+            return result
+
+        validated, extras = self.output_validator.validate(result.details)
+        if extras:
+            ignored = self.state.extra.setdefault("ignored_detail_keys", [])
+            for key in sorted(extras):
+                if key not in ignored:
+                    ignored.append(key)
+        result.details = validated
+        return result
+
     def on_success(self, task: AgentTask, result: AgentResult) -> None:
         if self.coordinator:
             message = Message(
@@ -138,6 +299,13 @@ class BaseHelixAgent(BackgroundAgent):
 
 class DiscoveryAgent(BaseHelixAgent):
     name = "discovery-agent"
+    output_validator = AgentOutputValidator(
+        fields=[
+            FieldRule("python_files", list, normaliser=lambda value: _ensure_list_of_strings(value)),
+            FieldRule("dependencies", dict),
+            FieldRule("upgrade_candidates", list, normaliser=lambda value: _ensure_list_of_strings(value)),
+        ]
+    )
 
     async def execute_task(self, context: AgentContext) -> AgentResult:
         repo = context.task.payload.get("repository", {})
@@ -157,6 +325,18 @@ class DiscoveryAgent(BaseHelixAgent):
 
 class CriticAgent(BaseHelixAgent):
     name = "critic-agent"
+    output_validator = AgentOutputValidator(
+        fields=[
+            FieldRule(
+                "issues",
+                list,
+                normaliser=lambda value: _ensure_list_of_dicts(
+                    value, {"path", "issue", "severity"}, allow_additional=True
+                ),
+            ),
+            FieldRule("severity_distribution", dict),
+        ]
+    )
 
     async def execute_task(self, context: AgentContext) -> AgentResult:
         issues = []
@@ -179,6 +359,18 @@ class CriticAgent(BaseHelixAgent):
 
 class ReviewAgent(BaseHelixAgent):
     name = "review-agent"
+    output_validator = AgentOutputValidator(
+        fields=[
+            FieldRule(
+                "vulnerabilities",
+                list,
+                normaliser=lambda value: _ensure_list_of_dicts(
+                    value, {"dependency", "advisory"}, allow_additional=True
+                ),
+            ),
+            FieldRule("best_practice_violations", list, normaliser=_ensure_list_of_strings),
+        ]
+    )
 
     async def execute_task(self, context: AgentContext) -> AgentResult:
         vulnerabilities = []
@@ -196,6 +388,11 @@ class ReviewAgent(BaseHelixAgent):
 
 class SuggestionAgent(BaseHelixAgent):
     name = "suggestion-agent"
+    output_validator = AgentOutputValidator(
+        fields=[
+            FieldRule("recommendations", list, normaliser=lambda value: _ensure_list_of_dicts(value, {"action", "target"}, allow_additional=True)),
+        ]
+    )
 
     async def execute_task(self, context: AgentContext) -> AgentResult:
         recommendations = []
@@ -205,12 +402,18 @@ class SuggestionAgent(BaseHelixAgent):
                 recommendations.append({"action": "refactor", "target": issue["path"], "benefit": "readability"})
             elif issue.get("type") == "dependency":
                 recommendations.append({"action": "upgrade", "target": issue["package"], "benefit": "security"})
+        documented_docs = {}
         for doc in context.documentation:
-            recommendations.append({
-                "action": "consult_docs",
-                "target": doc.document_id,
-                "reference": doc.metadata.get("url"),
-            })
+            target = str(doc.document_id)
+            documented_docs.setdefault(target, doc)
+        for target, doc in documented_docs.items():
+            recommendations.append(
+                {
+                    "action": "consult_docs",
+                    "target": target,
+                    "reference": doc.metadata.get("url"),
+                }
+            )
         summary = f"{len(recommendations)} recommendations prepared"
         details = {"recommendations": recommendations}
         return AgentResult(status="ok", summary=summary, details=details)
@@ -218,6 +421,11 @@ class SuggestionAgent(BaseHelixAgent):
 
 class ConsolidationAgent(BaseHelixAgent):
     name = "consolidation-agent"
+    output_validator = AgentOutputValidator(
+        fields=[
+            FieldRule("prioritized", list, normaliser=lambda value: _ensure_list_of_dicts(value, {"action", "target", "sources"}, allow_additional=True)),
+        ]
+    )
 
     async def execute_task(self, context: AgentContext) -> AgentResult:
         suggestions: Iterable[Dict[str, Any]] = context.task.payload.get("suggestions", [])
@@ -237,6 +445,11 @@ class ConsolidationAgent(BaseHelixAgent):
 
 class CodeRewriteAgent(BaseHelixAgent):
     name = "code-rewrite-agent"
+    output_validator = AgentOutputValidator(
+        fields=[
+            FieldRule("patches", list, normaliser=lambda value: _ensure_list_of_dicts(value, {"type"}, allow_additional=True)),
+        ]
+    )
 
     async def execute_task(self, context: AgentContext) -> AgentResult:
         patches = []
@@ -260,6 +473,11 @@ class CodeRewriteAgent(BaseHelixAgent):
 
 class KnowledgeBaseMaintainerAgent(BaseHelixAgent):
     name = "kb-maintainer-agent"
+    output_validator = AgentOutputValidator(
+        fields=[
+            FieldRule("updates", list, normaliser=lambda value: _ensure_list_of_dicts(value, {"source", "indexed_at", "documents"})),
+        ]
+    )
 
     async def execute_task(self, context: AgentContext) -> AgentResult:
         updates = []
@@ -276,6 +494,11 @@ class KnowledgeBaseMaintainerAgent(BaseHelixAgent):
 
 class DocumentGeneratorAgent(BaseHelixAgent):
     name = "document-generator-agent"
+    output_validator = AgentOutputValidator(
+        fields=[
+            FieldRule("documents", list, normaliser=lambda value: _ensure_list_of_dicts(value, {"title", "summary", "generated_at"})),
+        ]
+    )
 
     async def execute_task(self, context: AgentContext) -> AgentResult:
         documents = []
@@ -292,6 +515,11 @@ class DocumentGeneratorAgent(BaseHelixAgent):
 
 class TestGenerationAgent(BaseHelixAgent):
     name = "test-generation-agent"
+    output_validator = AgentOutputValidator(
+        fields=[
+            FieldRule("tests", list, normaliser=lambda value: _ensure_list_of_dicts(value, {"component", "type", "description"})),
+        ]
+    )
 
     async def execute_task(self, context: AgentContext) -> AgentResult:
         tests = []
@@ -308,6 +536,12 @@ class TestGenerationAgent(BaseHelixAgent):
 
 class ValidationAgent(BaseHelixAgent):
     name = "validation-agent"
+    output_validator = AgentOutputValidator(
+        fields=[
+            FieldRule("runs", list, normaliser=lambda value: _ensure_list_of_dicts(value, {"suite", "status", "duration"}, allow_additional=True)),
+            FieldRule("failures", int),
+        ]
+    )
 
     async def execute_task(self, context: AgentContext) -> AgentResult:
         runs = []
