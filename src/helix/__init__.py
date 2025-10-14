@@ -44,6 +44,36 @@ from helix.controlpane.ui_state import (
 from helix.agents.discovery import DiscoveryAgent, RepositoryState
 from helix.agents.analysis import AnalysisAgent, DependencyInsight
 from helix.agents.execution import ExecutionAgent, TestResult
+from helix.multi_agent import (
+    AgentCoordinator,
+    AgentMetrics,
+    AgentMetricsSnapshot,
+    AgentPlugin,
+    AgentState,
+    AgentStatus,
+    BackgroundAgent,
+    BaseHelixAgent,
+    CodeRewriteAgent,
+    ConsolidationAgent,
+    CoordinationEngine,
+    CoordinationStrategy,
+    CriticAgent,
+    DiscoveryAgent as AdvancedDiscoveryAgent,
+    DocumentGeneratorAgent,
+    DocumentationSource,
+    KnowledgeBaseMaintainerAgent,
+    Message as AgentMessage,
+    MessageBus,
+    MetricsCollector,
+    RAGKnowledgeStore,
+    RetrievalAugmentedGenerationSystem,
+    RetrievalRequest,
+    RetrievalResult,
+    ReviewAgent,
+    SuggestionAgent,
+    TestGenerationAgent,
+    ValidationAgent,
+)
 from helix.data.registry import ApplicationRegistry, ApplicationRecord
 from helix.data.history import UpgradeHistory, UpgradeEvent
 from helix.config.policy import (
@@ -107,13 +137,43 @@ __all__ = [
     "WasmLogEntry",
     "Suggestion",
 
-    # Agents
+    # Legacy agents
     "DiscoveryAgent",
     "RepositoryState",
     "AnalysisAgent",
     "DependencyInsight",
     "ExecutionAgent",
     "TestResult",
+
+    # Multi-agent architecture
+    "AgentCoordinator",
+    "AgentMetrics",
+    "AgentMetricsSnapshot",
+    "AgentPlugin",
+    "AgentState",
+    "AgentStatus",
+    "BackgroundAgent",
+    "BaseHelixAgent",
+    "CodeRewriteAgent",
+    "ConsolidationAgent",
+    "CoordinationEngine",
+    "CoordinationStrategy",
+    "CriticAgent",
+    "AdvancedDiscoveryAgent",
+    "DocumentGeneratorAgent",
+    "DocumentationSource",
+    "KnowledgeBaseMaintainerAgent",
+    "AgentMessage",
+    "MessageBus",
+    "MetricsCollector",
+    "RAGKnowledgeStore",
+    "RetrievalAugmentedGenerationSystem",
+    "RetrievalRequest",
+    "RetrievalResult",
+    "ReviewAgent",
+    "SuggestionAgent",
+    "TestGenerationAgent",
+    "ValidationAgent",
 
     # Data
     "ApplicationRegistry",
